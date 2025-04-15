@@ -27,19 +27,13 @@ variable (func : ∀ {i j}, i ≤ j → obj j →ₐ[R] obj i)
 
 ---- maybe can be defined with the InverseSystem that is in Mathlib
 /-- The inverse limit of an inverse system is the Algebras glued together along the maps. -/
-def InverseLimit := { a : Π i : ι, obj i | ∀ (i j : _) (h : i ≤ j), func h (a j) = a i }
+abbrev InverseLimit.carrier := { a : Π i : ι, obj i | ∀ (i j : _) (h : i ≤ j), func h (a j) = a i }
 
-def InverseLimit.subalgebra : Subalgebra R (Π i : ι, obj i) where
-  carrier := InverseLimit func
-  mul_mem' := by rw [InverseLimit]; aesop
-  add_mem' := by rw [InverseLimit]; aesop
-  algebraMap_mem' := by rw [InverseLimit]; aesop
-
-instance : Semiring (InverseLimit func) :=
-  (InverseLimit.subalgebra func).toSemiring
-
-instance : Algebra R (InverseLimit func) :=
-  (InverseLimit.subalgebra func).algebra
+def InverseLimit : Subalgebra R (Π i : ι, obj i) where
+  carrier := InverseLimit.carrier func
+  mul_mem' := by aesop
+  add_mem' := by aesop
+  algebraMap_mem' := by aesop
 
 namespace InverseLimit
 

@@ -19,7 +19,7 @@ with the forgetful functors to `RingCat` and `ModuleCat`. We furthermore show th
 associating to a type the free `R`-algebra on that type is left adjoint to the forgetful functor.
 -/
 
-open CategoryTheory Limits
+open CategoryTheory
 
 universe v u
 
