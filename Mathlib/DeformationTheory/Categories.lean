@@ -1,4 +1,5 @@
 import Mathlib.DeformationTheory.InverseLimit
+import Mathlib.DeformationTheory.Prolimit
 import Mathlib.DeformationTheory.IsResidueAlgebra
 import Mathlib.DeformationTheory.LocalAlgebras
 import Mathlib.RingTheory.Artinian.Ring
@@ -11,157 +12,100 @@ open CategoryTheory IsLocalRing Deformation
 
 variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ] [IsLocalRing Λ]
 variable (A : LocalAlg Λ)
-
-class isArtinResidueAlg : Prop where
-  [isArtinian : IsArtinianRing A]
-  [isResidueAlgebra : IsResidueAlgebra Λ A]
+variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
 
 variable (Λ) in
-abbrev ArtinResidueAlg := FullSubcategory (isArtinResidueAlg (Λ := Λ))
+class isArtinResAlg : Prop where
+  [isArtinian : IsArtinianRing X]
+  [isResidueAlgebra : IsResidueAlgebra Λ X]
+
+/-- `isArtinResAlg` for elements of the category `LocalAlg` -/
+def isArtinResAlg' : Prop := isArtinResAlg Λ A
 
 variable (Λ) in
-def ArtinResidueAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResidueAlg Λ := by tauto
+/-- The fullsubcategory of `LocalAlg` for the property `isArtinResAlg'`,
+i.e the category of local Artinian `Λ`-algebras with same residue field as `Λ`. -/
+abbrev ArtinResAlg := FullSubcategory (isArtinResAlg' (Λ := Λ))
 
 variable (Λ) in
-abbrev ArtinResidueAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
-    [IsArtinianRing X] [IsResidueAlgebra Λ X] : ArtinResidueAlg Λ := .of' Λ (.of Λ X)
+def ArtinResAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResAlg Λ := by tauto
 
-variable (B : ArtinResidueAlg Λ)
+variable (Λ) in
+abbrev ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] : ArtinResAlg Λ := .of' Λ (.of Λ X)
 
-instance : CoeSort (ArtinResidueAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
+variable (B : ArtinResAlg Λ)
 
--- attribute [coe] LocalAlg.carrier
+instance : CoeSort (ArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
+
 instance : IsArtinianRing B := B.property.isArtinian
 
 instance : IsResidueAlgebra Λ B := B.property.isResidueAlgebra
 
-abbrev obj := fun n ↦ A ⧸ (maximalIdeal A) ^ n
-
-instance (n) : Nontrivial (A ⧸ (maximalIdeal A) ^ (n + 1)) := by
-  apply Ideal.Quotient.nontrivial
-  refine ne_top_of_le_ne_top ?_ (Ideal.pow_le_pow_right (Nat.le_add_left 1 n))
-  rw [pow_one]
-  exact Ideal.IsPrime.ne_top'
-
-def func {i j} (h : i ≤ j) : obj A j →ₐ[Λ] obj A i := by
-  refine Ideal.Quotient.liftₐ _ (Ideal.Quotient.mkₐ _ _) ?_
-  intro a ha
-  apply Ideal.Quotient.eq_zero_iff_mem.mpr
-  exact (Ideal.pow_le_pow_right (by linarith)) ha
-
-abbrev proLimit := Algebra.InverseLimit (func A)
-
--- omit [IsNoetherianRing Λ] [IsLocalRing Λ] in
-@[simp]
-lemma proLimit.prop (a : proLimit A) {i j} (h : i ≤ j) {thing} :
-    Ideal.Quotient.lift _ (Ideal.Quotient.mkₐ Λ _).toRingHom thing (a.val j) = a.val i :=
-  a.prop _ _ h
-
-def inj : A →ₐ[Λ] proLimit A := by
-  apply Algebra.InverseLimit.map_of_maps (func A) (fun _ ↦ Ideal.Quotient.mkₐ _ _)
-  simp [func]
-
--- omit [IsNoetherianRing Λ] [IsLocalRing Λ] in
-@[simp]
-lemma inj_apply (a n) : (inj A a).val n = a := rfl
-
--- omit [IsNoetherianRing Λ] [IsLocalRing Λ] in
-lemma inj_inj [IsNoetherianRing A] : Function.Injective (inj A) := by
-  rw [@injective_iff_map_eq_zero]
-  intro a ha
-  rw [← Ideal.mem_bot,
-    ← Ideal.iInf_pow_eq_bot_of_isLocalRing (maximalIdeal A) Ideal.IsPrime.ne_top', Ideal.mem_iInf]
-  intro n
-  apply_fun fun x ↦ x.val n at ha
-  simp at ha
-  exact Ideal.Quotient.eq_zero_iff_mem.mp ha
-
--- TODO : refactor everything here to not rely on the category
--- I could use the definition IsAdicComplete
-variable (Λ) in
-class LocalAlg.isComplete where
-  surj : Function.Surjective (inj A)
-
--- TODO : make an iso from this
-noncomputable def LocalAlg.equiv_prolimit [IsNoetherianRing A] [LocalAlg.isComplete Λ A] :
-    A ≃ₐ[Λ] proLimit A :=
-  .ofBijective (inj _) ⟨inj_inj _, LocalAlg.isComplete.surj⟩
-
-
-instance isComplete_of_artinian [IsArtinianRing A] : A.isComplete Λ := by
-  constructor
-  obtain ⟨n, hn⟩ : ∃ n, maximalIdeal A ^ n = ⊥ := by
-    obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson_bot (R := A)
-    use n
-    rw [← jacobson_eq_maximalIdeal]
-    · assumption
-    · exact Ne.symm top_ne_bot
-  intro y
-  use Quotient.out (y.val n)
-  ext i
-  by_cases h : i ≤ n
-  · sorry
-  · sorry
-
-class isProArtinResidueAlg : Prop where
-  [isNoetherian : IsNoetherianRing A]
-  [isComplete : LocalAlg.isComplete Λ A]
-  [isProLimit : ∀ n, isArtinResidueAlg (.of Λ (obj A (n + 1)))]
+instance : isArtinResAlg Λ B := B.property
 
 variable (Λ) in
-abbrev ProArtinResidueAlg := FullSubcategory (isProArtinResidueAlg (Λ := Λ))
+/-- the property that a local `Λ`-algebra has all quotients Artinian and residue algebras.
+When the algebra is complete, this means that it is corresponds to a projective limit
+of objects in `ArtinResidueAlg Λ`. -/
+abbrev isProLimit := ∀ n, isArtinResAlg Λ (obj X (n + 1))
 
 variable (Λ) in
-def ProArtinResidueAlg.of' [IsNoetherianRing A] [LocalAlg.isComplete Λ A]
-    [∀ n, isArtinResidueAlg (.of Λ (obj A (n + 1)))] :
-    ProArtinResidueAlg Λ := by tauto
+class isProArtinResAlg : Prop where
+  [isNoetherian : IsNoetherianRing X]
+  [isComplete : isComplete Λ X]
+  [isProLimit : isProLimit Λ X]
 
--- variable (Λ) in
--- abbrev ProArtinResidueAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
---     [IsNoetherianRing X] [LocalAlg.isComplete Λ (.of Λ X)]
---     [∀ n, isArtinResidueAlg (.of Λ (obj (.of Λ X) (n + 1)))] :
---     ProArtinResidueAlg Λ := .of' Λ (.of Λ X)
+/-- `isProArtinResAlg` for elements of the category `LocalAlg` -/
+def isProArtinResAlg' : Prop := isProArtinResAlg Λ A
 
-variable (C : ProArtinResidueAlg Λ)
+variable (Λ) in
+abbrev ProArtinResAlg := FullSubcategory (isProArtinResAlg' (Λ := Λ))
 
-instance : CoeSort (ProArtinResidueAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
--- instance : CoeSort (ProArtinResidueAlg Λ) (Type v) := ⟨fun x ↦ x.obj⟩
+variable (Λ) in
+def ProArtinResAlg.of' [IsNoetherianRing A] [isComplete Λ A]
+    [isProLimit Λ A] :
+    ProArtinResAlg Λ := by tauto
+
+variable (Λ) in
+abbrev ProArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsNoetherianRing X] [isComplete Λ X]
+    [isProLimit Λ X] :
+    ProArtinResAlg Λ := .of' Λ (.of Λ X)
+
+variable (C : ProArtinResAlg Λ)
+
+instance : CoeSort (ProArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
 
 instance : IsNoetherianRing C := C.property.isNoetherian
 
-instance : LocalAlg.isComplete Λ C := C.property.isComplete
+instance : isComplete Λ C := C.property.isComplete
 
-instance (n) : isArtinResidueAlg (.of Λ (obj C.obj (n + 1))) := C.property.isProLimit n
+instance : isProArtinResAlg Λ C := C.property
 
--- maybe bad defs?
--- omit [IsNoetherianRing Λ] [IsLocalRing Λ] in
-lemma inclusion : isArtinResidueAlg A → isProArtinResidueAlg A := by
+instance (n) : isArtinResAlg Λ (obj C.obj (n + 1)) := C.property.isProLimit n
+
+lemma inclusion : isArtinResAlg Λ A → isProArtinResAlg Λ A := by
   rintro ⟨a, b⟩
   have : IsNoetherianRing A := inferInstance
-  have : LocalAlg.isComplete Λ A := inferInstance
-  have : ∀ n, isArtinResidueAlg (.of Λ (obj A (n + 1))) := by
+  have : isComplete Λ A := inferInstance
+  have : ∀ n, isArtinResAlg Λ (obj A (n + 1)) := by
     intro n
     have : IsArtinianRing (obj A (n + 1)) := inferInstance
     have : IsResidueAlgebra Λ (obj A (n + 1)) := inferInstance
     tauto
-  (expose_names; exact { isNoetherian := this_1, isComplete := this_2, isProLimit := this })
+  tauto
 
-def inclusionFunctor : (ArtinResidueAlg Λ) ⥤ (ProArtinResidueAlg Λ) :=
+def inclusionFunctor : (ArtinResAlg Λ) ⥤ (ProArtinResAlg Λ) :=
   FullSubcategory.map (inclusion (Λ:=Λ))
 
-instance : IsLocalRing (proLimit A) := sorry
 
-instance : IsNoetherianRing (proLimit A) := sorry
+---- slow?
 
-instance : LocalAlg.isComplete Λ (.of _ (proLimit A)) := sorry
+-- instance (n) : IsLocalRing (obj A (n + 1)) := by
+--   infer_instance
 
-variable (n) in
-#synth IsLocalRing (obj A (n + 1))
+instance : isProLimit Λ (proLimit Λ C.obj) := sorry
 
-instance (n) : IsLocalRing (obj A (n + 1)) := by
-  infer_instance
-
--- instance (n) : isArtinResidueAlg (.of Λ (obj (.of _ (proLimit A)) (n + 1))) := sorry
-
--- example : ProArtinResidueAlg Λ :=
---   .of' _ (.of _ (proLimit C.obj))
+def proLimit_inChat : ProArtinResAlg Λ :=
+  .of' Λ (.of Λ (proLimit Λ C.obj))
