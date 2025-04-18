@@ -14,9 +14,8 @@ import Mathlib.RingTheory.LocalRing.AlgHom.Basic
 /-!
 # Category of local commutative algebras over a commutative ring
 
-We introduce the bundled category `LocalAlg` of algebras over a fixed commutative ring `R` along
-with the forgetful functors to `RingCat` and `ModuleCat`. We furthermore show that the functor
-associating to a type the free `R`-algebra on that type is left adjoint to the forgetful functor.
+We introduce the bundled category `LocalAlg` of local commutative algebras over a fixed
+commutative ring `R` .
 -/
 
 open CategoryTheory
@@ -37,7 +36,7 @@ structure LocalAlg where
 
 attribute [instance] LocalAlg.isRing LocalAlg.isAlgebra LocalAlg.isLocalRing
 
-initialize_simps_projections LocalAlg (-isRing, -isAlgebra)
+initialize_simps_projections LocalAlg (-isRing, -isAlgebra, -isLocalRing)
 
 namespace LocalAlg
 variable {A B C : LocalAlg.{v} R}
@@ -52,6 +51,7 @@ typeclasses. This is the preferred way to construct a term of `LocalAlg R`. -/
 abbrev of (X : Type v) [CommRing X] [Algebra R X] [IsLocalRing X] : LocalAlg.{v} R := ⟨X⟩
 
 variable (R) in
+@[simp]
 lemma coe_of (X : Type v) [CommRing X] [Algebra R X] [IsLocalRing X] : (of R X : Type v) = X := rfl
 
 /-- The type of morphisms in `LocalAlg R`. -/
@@ -97,10 +97,22 @@ abbrev Hom.hom {A B : LocalAlg.{v} R} (f : Hom A B) := f.hom'
 abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [IsLocalRing A]
     [IsLocalRing B] (f : A →ₐ[R] B) [IsLocalHom f] : of R A ⟶ of R B := ⟨f⟩
 
+/-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
+abbrev ofHom' {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [IsLocalRing A]
+    [IsLocalRing B] (f : A →ₐ[R] B) (h : IsLocalHom f) : of R A ⟶ of R B := ⟨f⟩
+
 /-- Use the `ConcreteCategory.hom` projection for `@[simps]` lemmas. -/
 def Hom.Simps.hom (A B : LocalAlg.{v} R) (f : Hom A B) := f.hom
 
 initialize_simps_projections Hom (hom' → hom)
+
+instance (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [IsLocalRing A] [IsLocalRing B] : AlgHomClass (LocalHom R A B) R A B where
+      map_mul f x y := MulHomClass.map_mul f.hom' x y
+      map_one f := map_one f.hom'
+      map_add f x y := map_add f.hom' x y
+      map_zero f := map_zero f.hom'
+      commutes f r := AlgHom.commutes f.hom' r
 
 /-!
 The results below duplicate the `ConcreteCategory` simp lemmas, but we can keep them for `dsimp`.

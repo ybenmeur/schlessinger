@@ -1,6 +1,7 @@
 /- from FLT -/
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.LocalRing.AlgHom.Basic
 import Mathlib.Logic.Function.Defs
 import Mathlib.RingTheory.LocalRing.FLTDefs
 
@@ -47,6 +48,24 @@ noncomputable def algEquiv : (𝓴 𝓞) ≃ₐ[𝓞] (𝓴 A) where
   map_mul' := by aesop
   map_add' := by aesop
   commutes' := by aesop
+
+variable (B : Type*) [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsLocalHom (algebraMap 𝓞 B)]
+  (f : B →ₐ[𝓞] A) [IsLocalHom f]
+
+variable {𝓞 A B} in
+def isResidueAlg_of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
+  isSurjective' := by
+    set g := IsLocalRing.ResidueField.map f.toRingHom
+    have a : (algebraMap 𝓞 (𝓴 A)) = g.comp (algebraMap 𝓞 (𝓴 B)) := by
+      change (IsLocalRing.residue A).comp (algebraMap 𝓞 A) =
+        (g.comp (IsLocalRing.residue B)).comp (algebraMap 𝓞 B)
+      simp [g, IsLocalRing.ResidueField.map_comp_residue]
+      aesop
+    have b : Injective g := RingHom.injective g
+    have c := isSurjective 𝓞 A
+    rw [a] at c
+    simp only [RingHom.coe_comp, g] at c
+    apply Surjective.of_comp_left c b
 
 section Quotient
 

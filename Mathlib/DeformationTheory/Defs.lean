@@ -1,5 +1,8 @@
-import Mathlib.DeformationTheory.Categories
+import Mathlib.DeformationTheory.ProCategory
+import Mathlib.DeformationTheory.HasPullbacks
 import Mathlib.Algebra.DualNumber
+import Mathlib.Algebra.Algebra.Prod
+import Mathlib.Algebra.Module.Submodule.RestrictScalars
 
 universe u v w
 
@@ -8,7 +11,6 @@ open CategoryTheory IsLocalRing Deformation Function Limits
 variable {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ] [IsLocalRing Λ]
 
 -- TODO
--- fiber product (pullback) (exists in the categories)
 -- tangent space
 -- derivations?
 -- small extension
@@ -50,27 +52,26 @@ variable {A B : ArtinResAlg Λ} (p : B ⟶ A) (h : Surjective p)
 structure isSmallExtension : Prop where
   principal : Submodule.IsPrincipal <| RingHom.ker p.hom
   nonZero : RingHom.ker p.hom ≠ 0
-  small : ∀ (m : maximalIdeal Λ) (x : RingHom.ker p.hom), m • x = 0
+  small : maximalIdeal Λ • (RingHom.ker p.hom).restrictScalars Λ = 0
+
+omit [IsNoetherianRing Λ] in
+lemma issmall_iff : maximalIdeal Λ • (RingHom.ker p.hom).restrictScalars Λ = 0 ↔
+    ∀ (m : maximalIdeal Λ) (x : RingHom.ker p.hom), m • x = 0 := by
+  constructor <;> intro h
+  · intro m x
+    ext
+    change m • x.1 ∈ (0 : Submodule Λ B)
+    rw [← h]
+    apply Submodule.smul_mem_smul m.2
+    exact Submodule.coe_mem x
+  · rw [Submodule.zero_eq_bot, ← le_bot_iff, Submodule.smul_le]
+    intro m hm x hx
+    simp_all only [Subtype.forall, SetLike.mk_smul_of_tower_mk,
+      Submodule.mk_eq_zero, Submodule.restrictScalars_mem, Submodule.mem_bot]
+    exact h m hm x hx
 
 def isEssential : Prop :=
   ∀ (C : ArtinResAlg Λ) (q : C ⟶ B), Surjective (q ≫ p) → Surjective q
-
-section pullback
-
-/- ## C has pullbacks -/
-
-variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
-variable (Y : Type v) [CommRing Y] [Algebra Λ Y] [IsLocalRing Y]
-variable (Z : Type v) [CommRing Z] [Algebra Λ Z] [IsLocalRing Z]
-variable [isArtinResAlg Λ X] [isArtinResAlg Λ Y] [isArtinResAlg Λ Z]
-variable (f : X →ₐ[Λ] Z) (g : Y →ₐ[Λ] Z)
-variable [IsLocalHom f] [IsLocalHom g]
-
-
-instance : HasPullbacks (ArtinResAlg Λ) where
-  has_limit := sorry
-
-end pullback
 
 /-- functor sending `ArtinResidueAlg Λ` to `Hom(R, A)` -/
 def hR (R : ProArtinResAlg Λ) : ArtinResAlg Λ ⥤ Type _ :=
@@ -151,7 +152,7 @@ def tangentspaceF := F.obj dualNumber_in_C
 
 ---- Further note: here the definition of `t_R` comes from the functor `hR`
 ---- `t_R` can be defined in many ways (it is the space of `Λ`-derivations of `R` in `k`, and also
----- the dual of the Zariski cotangent space, and also `Hom(R,k[ε])`)
+---- the dual of the Zariski cotangent space, and also `Hom(R,k[ε])`(that is the def here actually))
 /-- a procouple `(R, r)` for a functor `F` is a *hull* if the morphism `hR ⟶ F` induced
 by `r` is smooth and the induced map `t_R ⟶ t_F` of tangent spaces is bijective -/
 def hull (x : procouple F) := smooth _ _ (nattrans_of F x.elem) ∧
