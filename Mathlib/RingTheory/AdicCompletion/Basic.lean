@@ -21,8 +21,8 @@ with respect to an ideal `I`:
 - `IsAdicComplete I M`: this says that `M` is Hausdorff and precomplete.
 - `Hausdorffification I M`: this is the universal Hausdorff module with a map from `M`.
 - `AdicCompletion I M`: if `I` is finitely generated, then this is the universal complete module
-  (TODO) with a map from `M`. This map is injective iff `M` is Hausdorff and surjective iff `M` is
-  precomplete.
+- `of I M` : the map from `M` to the completion. This map is injective iff `M` is Hausdorff and
+  surjective iff `M` is precomplete.
 
 -/
 
@@ -268,6 +268,8 @@ def incl : AdicCompletion I M →ₗ[R] (∀ n, M ⧸ (I ^ n • ⊤ : Submodule
   toFun x := x.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+
+theorem incl_injective : Function.Injective (incl I M) := Subtype.val_injective
 
 variable {I M}
 
@@ -516,6 +518,51 @@ lemma eval_lift_apply (f : ∀ (n : ℕ), M →ₗ[R] N ⧸ (I ^ n • ⊤ : Sub
     (h : ∀ {m n : ℕ} (hle : m ≤ n), transitionMap I N hle ∘ₗ f n = f m)
     (n : ℕ) (x : M) : (lift I f h x).val n = f n x :=
   rfl
+
+variable (M)
+
+theorem of_injective [IsHausdorff I M] : Function.Injective (of I M) := by
+  rw [injective_iff_map_eq_zero]
+  intro a ha
+  rw [IsHausdorff.eq_iff_smodEq (I:=I)]
+  intro n
+  apply_fun eval I M n at ha
+  simp_all
+  rwa [@SModEq.zero]
+
+theorem isHausdorff_iff_of_injective : IsHausdorff I M ↔ Function.Injective (of I M) := by
+  refine ⟨fun _ ↦ of_injective I M, fun h ↦ ?_⟩
+  rw [injective_iff_map_eq_zero] at h
+  rw [isHausdorff_iff]
+  intro x hx
+  apply h
+  ext n
+  simp only [map_zero, of_apply, mkQ_apply, val_zero, Pi.zero_apply]
+  exact hx n
+
+theorem of_surjective [h : IsPrecomplete I M] : Function.Surjective (of I M) := by
+  intro y
+  apply induction_on I M y
+  rintro ⟨y, hy⟩
+  obtain ⟨x, hx⟩ := IsPrecomplete.prec h hy
+  use x
+  ext n
+  simp only [of_apply, mkQ_apply, mk_apply_coe, ← SModEq.def]
+  exact (hx n).symm
+
+theorem isPrecomplete_iff_of_surjective : IsPrecomplete I M ↔ Function.Surjective (of I M) := by
+  refine ⟨fun _ ↦ of_surjective I M, fun h ↦ ?_⟩
+  rw [isPrecomplete_iff]
+  intro f hf
+  obtain ⟨a, b⟩ := h (mk I M ⟨f, hf⟩)
+  use a
+  intro n
+  apply_fun eval I M n at b
+  simp_all [SModEq.def]
+
+@[simps!]
+def linEquiv [IsAdicComplete I M] : M ≃ₗ[R] AdicCompletion I M :=
+  .ofBijective (of I M) ⟨of_injective _ _, of_surjective _ _⟩
 
 end AdicCompletion
 
