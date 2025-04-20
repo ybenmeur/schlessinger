@@ -16,19 +16,7 @@ section lem
 variable (Λ A M : Type*) [CommRing Λ] [CommRing A] [Algebra Λ A]
   [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower Λ A M]
 
-@[simp]
-lemma length_quot_restrictscalar (N : Submodule A M) :
-    Module.length Λ (M ⧸ (N.restrictScalars Λ)) = Module.length Λ (M ⧸ N) := by
-  apply LinearEquiv.length_eq
-  exact Submodule.Quotient.restrictScalarsEquiv Λ N
-
-@[simp]
-lemma length_restrictscalar (N : Submodule A M) :
-    Module.length Λ (N.restrictScalars Λ) = Module.length Λ N := by
-  apply LinearEquiv.length_eq
-  exact (LinearEquiv.refl Λ ↥N).symm
-
-lemma length_mono : Module.length A M ≤ Module.length Λ M := by
+lemma length_le_tower : Module.length A M ≤ Module.length Λ M := by
   simp [Module.length, WithBot.unbot_le_iff]
   apply Order.krullDim_le_of_strictMono (Submodule.restrictScalars _)
   tauto
@@ -44,7 +32,7 @@ lemma length_tower :
       rw [Module.length_eq_zero_iff] at h
       nontriviality (ResidueField A)
       exact false_of_nontrivial_of_subsingleton (ResidueField A)
-    have := h ▸ length_mono Λ A M
+    have := h ▸ length_le_tower Λ A M
     simp_all only [ne_eq, top_le_iff, not_false_eq_true, ENat.top_mul]
   · induction' a using Nat.strong_induction_on with a ha generalizing M
     by_cases h' : IsSimpleModule A M
@@ -90,7 +78,8 @@ lemma length_tower :
         have h6 := ha _ h5 _ (ENat.coe_lift _ _).symm
         simp [c] at h6
         rw [← h, h1, h1', add_mul, h4, h6]
-        simp
+        simp [(Submodule.Quotient.restrictScalarsEquiv _ _).length_eq]
+        rfl
 
 lemma length_residue [IsLocalRing Λ] [IsLocalHom (algebraMap Λ A)] [IsResidueAlgebra Λ A] :
     Module.length Λ (ResidueField A) = 1 := by

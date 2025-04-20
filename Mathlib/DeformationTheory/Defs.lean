@@ -131,7 +131,7 @@ def smooth := ∀ (A B : ArtinResAlg Λ) (f : B ⟶ A), Surjective f → Surject
 -- TODO : show the surjective thing
 
 
-instance : IsLocalRing (DualNumber (ResidueField Λ)) := sorry
+instance : IsLocalAlgebra Λ (DualNumber (ResidueField Λ)) := sorry
 
 ---- temp noncomputable
 noncomputable def dualNumber_in_C : ArtinResAlg Λ where

@@ -16,6 +16,11 @@ instance : IsResidueAlgebra Λ (ResidueField Λ) where
     sorry
     -- i want that the residuefield of a field is trivial (it wont literally be equal :( though)
 
+instance : IsLocalHom (algebraMap Λ (ResidueField Λ)) :=
+  ResidueField.algebraMap_eq Λ ▸ isLocalHom_residue
+
+instance : IsLocalAlgebra Λ (ResidueField Λ) := ⟨⟩
+
 variable (F : ArtinResAlg Λ ⥤ Type u) [Unique (F.obj (.of _ (ResidueField Λ)))]
 
 /-- the maps that appear in the conditions -/
