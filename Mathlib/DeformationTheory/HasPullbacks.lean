@@ -1,4 +1,6 @@
 import Mathlib.DeformationTheory.Categories
+import Mathlib.RingTheory.Length
+import Mathlib.RingTheory.HopkinsLevitzki
 
 -- set_option profiler true
 
@@ -64,7 +66,7 @@ lemma isunit_iff_fst_pullback (x : pullbackSubalgebra f g) :
       rw [mul_comm _ (f _), mul_assoc] at hb1
       simp_all only [mul_one]
 
-variable [IsLocalRing X] [IsLocalRing Y] [IsLocalRing Z]
+variable [IsLocalAlgebra Λ X] [IsLocalAlgebra Λ Y] [IsLocalAlgebra Λ Z]
 
 instance : IsLocalRing (pullbackSubalgebra f g) where
   exists_pair_ne := exists_pair_ne ↥(pullbackSubalgebra f g)
@@ -76,6 +78,11 @@ instance : IsLocalRing (pullbackSubalgebra f g) where
     rcases (isUnit_or_isUnit_of_add_one h) with h | h
     <;> simp_all only [isUnit_map_iff, isunit_iff_fst_pullback, or_true, true_or]
 
+instance : IsLocalHom (algebraMap Λ (pullbackSubalgebra f g)) where
+  map_nonunit := by simp [isunit_iff_fst_pullback]
+
+instance : IsLocalAlgebra Λ (pullbackSubalgebra f g) := ⟨⟩
+
 instance isLocalHom_fst : IsLocalHom (pullbackSubalgebra_fst f g) where
   map_nonunit := by simp [isunit_iff_fst_pullback]
 
@@ -84,12 +91,16 @@ instance isLocalHom_snd : IsLocalHom (pullbackSubalgebra_snd f g) where
 
 variable [isArtinResAlg Λ X] [isArtinResAlg Λ Y] [isArtinResAlg Λ Z]
 
-instance instIsArtinianPullback : IsArtinian Λ (pullbackSubalgebra f g) := by
-  apply isArtinian_of_injective (Subalgebra.val _).toLinearMap
-  exact (Set.injective_codRestrict Subtype.property).mp fun ⦃a₁ a₂⦄ a ↦ a
-
 instance : IsResidueAlgebra Λ (pullbackSubalgebra f g) :=
   IsResidueAlgebra.isResidueAlg_of_localHom (pullbackSubalgebra_fst f g)
+
+variable [IsLocalRing Λ]
+
+instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
+  rw [isArtinianRing_iff_isFiniteLength, ← Module.length_ne_top_iff, length_eq (Λ := Λ)]
+  rw [← LinearEquiv.length_eq (Subalgebra.toSubmoduleEquiv (pullbackSubalgebra f g))]
+  rw [Module.length_submodule, ←  lt_top_iff_ne_top]
+  apply Submodule.height_lt_top
 
 ----- why slow
 @[simp]
@@ -112,9 +123,6 @@ def pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
   ext
   apply pullbackprop
 
-@[simp]
-lemma concreteHom {A B : ArtinResAlg Λ} (f : A ⟶ B) :
-    (ConcreteCategory.hom f).hom' = f.hom := rfl
 
 instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g := by
   refine HasLimit.mk ?_

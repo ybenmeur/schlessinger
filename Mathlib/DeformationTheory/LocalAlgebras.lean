@@ -23,6 +23,10 @@ open CategoryTheory
 universe v u
 
 variable {R : Type u} [CommRing R]
+variable {X : Type v} [CommRing X] [Algebra R X]
+
+variable (R X) in
+class IsLocalAlgebra extends IsLocalRing X, IsLocalHom (algebraMap R X)
 
 variable (R) in
 /-- The category of R-algebras and their morphisms. -/
@@ -32,11 +36,11 @@ structure LocalAlg where
   carrier : Type v
   [isRing : CommRing carrier]
   [isAlgebra : Algebra R carrier]
-  [isLocalRing : IsLocalRing carrier]
+  [isLocalAlgebra : IsLocalAlgebra R carrier]
 
-attribute [instance] LocalAlg.isRing LocalAlg.isAlgebra LocalAlg.isLocalRing
+attribute [instance] LocalAlg.isRing LocalAlg.isAlgebra LocalAlg.isLocalAlgebra
 
-initialize_simps_projections LocalAlg (-isRing, -isAlgebra, -isLocalRing)
+initialize_simps_projections LocalAlg (-isRing, -isAlgebra, -isLocalAlgebra)
 
 namespace LocalAlg
 variable {A B C : LocalAlg.{v} R}
@@ -48,11 +52,12 @@ attribute [coe] LocalAlg.carrier
 variable (R) in
 /-- The object in the category of R-algebras associated to a type equipped with the appropriate
 typeclasses. This is the preferred way to construct a term of `LocalAlg R`. -/
-abbrev of (X : Type v) [CommRing X] [Algebra R X] [IsLocalRing X] : LocalAlg.{v} R := ⟨X⟩
+abbrev of (X : Type v) [CommRing X] [Algebra R X] [IsLocalAlgebra R X] : LocalAlg.{v} R := ⟨X⟩
 
 variable (R) in
 @[simp]
-lemma coe_of (X : Type v) [CommRing X] [Algebra R X] [IsLocalRing X] : (of R X : Type v) = X := rfl
+lemma coe_of (X : Type v) [CommRing X] [Algebra R X] [IsLocalAlgebra R X] :
+    (of R X : Type v) = X := rfl
 
 /-- The type of morphisms in `LocalAlg R`. -/
 @[ext]
@@ -72,14 +77,14 @@ instance : Category (LocalAlg.{v} R) where
 variable (R) in
 @[ext]
 structure LocalHom (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    [IsLocalRing A] [IsLocalRing B] where
+    [IsLocalAlgebra R A] [IsLocalAlgebra R B] where
   hom' : A →ₐ[R] B
   [isLocalHom : IsLocalHom hom']
 
 attribute [instance] LocalHom.isLocalHom
 
 instance (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    [IsLocalRing A] [IsLocalRing B] : FunLike (LocalHom R A B) A B where
+    [IsLocalAlgebra R A] [IsLocalAlgebra R B] : FunLike (LocalHom R A B) A B where
   coe f := f.hom'
   coe_injective' := by
     intro a b c
@@ -94,12 +99,14 @@ instance : ConcreteCategory (LocalAlg.{v} R) (LocalHom R · ·) where
 abbrev Hom.hom {A B : LocalAlg.{v} R} (f : Hom A B) := f.hom'
 
 /-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
-abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [IsLocalRing A]
-    [IsLocalRing B] (f : A →ₐ[R] B) [IsLocalHom f] : of R A ⟶ of R B := ⟨f⟩
+abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [IsLocalAlgebra R A] [IsLocalAlgebra R B] (f : A →ₐ[R] B) [IsLocalHom f] :
+    of R A ⟶ of R B := ⟨f⟩
 
 /-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
-abbrev ofHom' {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [IsLocalRing A]
-    [IsLocalRing B] (f : A →ₐ[R] B) (h : IsLocalHom f) : of R A ⟶ of R B := ⟨f⟩
+abbrev ofHom' {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [IsLocalAlgebra R A] [IsLocalAlgebra R B] (f : A →ₐ[R] B) (h : IsLocalHom f) :
+    of R A ⟶ of R B := ⟨f⟩
 
 /-- Use the `ConcreteCategory.hom` projection for `@[simps]` lemmas. -/
 def Hom.Simps.hom (A B : LocalAlg.{v} R) (f : Hom A B) := f.hom
@@ -107,7 +114,7 @@ def Hom.Simps.hom (A B : LocalAlg.{v} R) (f : Hom A B) := f.hom
 initialize_simps_projections Hom (hom' → hom)
 
 instance (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    [IsLocalRing A] [IsLocalRing B] : AlgHomClass (LocalHom R A B) R A B where
+    [IsLocalAlgebra R A] [IsLocalAlgebra R B] : AlgHomClass (LocalHom R A B) R A B where
       map_mul f x y := MulHomClass.map_mul f.hom' x y
       map_one f := map_one f.hom'
       map_add f x y := map_add f.hom' x y
@@ -131,24 +138,24 @@ lemma comp_apply (f : A ⟶ B) (g : B ⟶ C) (a : A) : (f ≫ g) a = g (f a) := 
 @[ext] lemma hom_ext {f g : A ⟶ B} (hf : f.hom = g.hom) : f = g := Hom.ext hf
 
 @[simp]
-lemma hom_ofHom {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X] [CommRing Y]
-    [Algebra R Y] [IsLocalRing Y] (f : X →ₐ[R] Y) [IsLocalHom f]
+lemma hom_ofHom {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalAlgebra R X] [CommRing Y]
+    [Algebra R Y] [IsLocalAlgebra R Y] (f : X →ₐ[R] Y) [IsLocalHom f]
     : (ofHom f).hom = f := rfl
 
 @[simp] lemma ofHom_hom (f : A ⟶ B) : ofHom (Hom.hom f) = f := rfl
 
 @[simp]
-lemma ofHom_id {X : Type v} [CommRing X] [Algebra R X] [IsLocalRing X] :
+lemma ofHom_id {X : Type v} [CommRing X] [Algebra R X] [IsLocalAlgebra R X] :
     ofHom (AlgHom.id R X) = 𝟙 (of R X) := rfl
 
 @[simp]
 lemma ofHom_comp {X Y Z : Type v} [CommRing X] [CommRing Y] [CommRing Z] [Algebra R X] [Algebra R Y]
-    [Algebra R Z] [IsLocalRing X] [IsLocalRing Y] [IsLocalRing Z] (f : X →ₐ[R] Y) (g : Y →ₐ[R] Z)
-    [IsLocalHom f] [IsLocalHom g] :
+    [Algebra R Z] [IsLocalAlgebra R X] [IsLocalAlgebra R Y] [IsLocalAlgebra R Z]
+    (f : X →ₐ[R] Y) (g : Y →ₐ[R] Z) [IsLocalHom f] [IsLocalHom g] :
     ofHom (g.comp f) = ofHom f ≫ ofHom g := rfl
 
-lemma ofHom_apply {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X] [CommRing Y]
-    [Algebra R Y] [IsLocalRing Y]
+lemma ofHom_apply {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalAlgebra R X] [CommRing Y]
+    [Algebra R Y] [IsLocalAlgebra R Y]
     (f : X →ₐ[R] Y) [IsLocalHom f] (x : X) : ofHom f x = f x := rfl
 
 lemma inv_hom_apply (e : A ≅ B) (x : A) : e.inv (e.hom x) = x := by simp [← comp_apply]
