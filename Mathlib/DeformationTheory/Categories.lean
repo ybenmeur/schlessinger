@@ -5,7 +5,11 @@ import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Length
 import Mathlib.RingTheory.HopkinsLevitzki
 
+set_option linter.style.header false
 -- set_option profiler true
+
+/-! The category of Artinian local `Λ`-algebras with surjective algebra map
+from `Λ` to the residue field. -/
 
 universe u v
 
@@ -16,13 +20,12 @@ section lem
 variable (Λ A M : Type*) [CommRing Λ] [CommRing A] [Algebra Λ A]
   [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower Λ A M]
 
-lemma length_le_tower : Module.length A M ≤ Module.length Λ M := by
+lemma length_le_of_tower : Module.length A M ≤ Module.length Λ M := by
   simp [Module.length, WithBot.unbot_le_iff]
   apply Order.krullDim_le_of_strictMono (Submodule.restrictScalars _)
   tauto
 
 variable [IsLocalRing A]
----- i think this proof would have been much easier with induction on IsFiniteLength instead
 lemma length_tower :
     Module.length A M * Module.length Λ (ResidueField A) = Module.length Λ M := by
   generalize h : Module.length A M = n
@@ -32,54 +35,33 @@ lemma length_tower :
       rw [Module.length_eq_zero_iff] at h
       nontriviality (ResidueField A)
       exact false_of_nontrivial_of_subsingleton (ResidueField A)
-    have := h ▸ length_le_tower Λ A M
+    have := h ▸ length_le_of_tower Λ A M
     simp_all only [ne_eq, top_le_iff, not_false_eq_true, ENat.top_mul]
-  · induction' a using Nat.strong_induction_on with a ha generalizing M
-    by_cases h' : IsSimpleModule A M
-    · obtain ⟨I, hi, hi'⟩ := isSimpleModule_iff_quot_maximal.mp h'
-      rw [isMaximal_iff] at hi
-      set x := (Classical.choice hi')
-      rw [hi] at x
-      simp_all [← h]
-      apply LinearEquiv.length_eq
-      exact x.symm.restrictScalars _
-    · rw [IsSimpleModule, isSimpleOrder_iff] at h'
-      simp at h'
-      by_cases ht : Subsingleton M
-      · simp [Module.length_eq_zero, ← h]
-      · replace ht : Nontrivial M := not_subsingleton_iff_nontrivial.mp ht
-        have hN := Classical.choose_spec (h' ht)
-        set N := Classical.choose (h' ht)
-        have h1 := Module.length_eq_add_of_exact N.subtype N.mkQ
-          N.subtype_injective N.mkQ_surjective (LinearMap.exact_subtype_mkQ N)
-        have h1' := Module.length_eq_add_of_exact
-          (N.restrictScalars Λ).subtype (N.restrictScalars Λ).mkQ
-          (N.restrictScalars Λ).subtype_injective (N.restrictScalars Λ).mkQ_surjective
-          (LinearMap.exact_subtype_mkQ (N.restrictScalars Λ))
-        have h'' : Module.length A M < ⊤ := h ▸ ENat.coe_lt_top a
-        obtain ⟨h2, h2'⟩ : IsNoetherian A M ∧ IsArtinian A M := by
-          rw [← isFiniteLength_iff_isNoetherian_isArtinian, ← Module.length_ne_top_iff]
-          exact h''.ne
-        rw [h1] at h''
-        have h6 := ENat.lift_add _ _ h''
-        simp [h, ← h1, -ENat.lift_add] at h6
-        have h3 := Submodule.length_lt hN.right
-        set b := (Module.length A ↥N).lift (ENat.add_lt_top.mp h'').left
-        set c := (Module.length A (M ⧸ N)).lift (ENat.add_lt_top.mp h'').right
-        replace h3 : b < a := by unfold b; simp_all only [Nat.cast_add, ne_eq, ENat.lift_lt_iff]
-        have h4 := ha _ h3 _ (ENat.coe_lift _ _).symm
-        simp [b] at h4
-        have h5' : (Module.length A (M ⧸ N)) < ⊤ := (ENat.add_lt_top.mp h'').right
-        have : 0 < Module.length A N := by
-            rw [Module.length_pos_iff, Submodule.nontrivial_iff_ne_bot]
-            exact hN.left
-        replace : 0 < b := ENat.lt_lift_iff.mpr this
-        have h5 : c < a := by linarith
-        have h6 := ha _ h5 _ (ENat.coe_lift _ _).symm
-        simp [c] at h6
-        rw [← h, h1, h1', add_mul, h4, h6]
-        simp [(Submodule.Quotient.restrictScalarsEquiv _ _).length_eq]
-        rfl
+  · have h'' : Module.length A M ≠ ⊤ := h ▸ ENat.coe_ne_top a
+    have := Module.length_ne_top_iff.mp h''
+    induction' this with N  _ _ _ M _ _ N h1 h2 h3 generalizing Λ a
+    · simp [Module.length_eq_zero, ← h]
+    · have h4 := Module.length_eq_add_of_exact N.subtype N.mkQ
+        N.subtype_injective N.mkQ_surjective (LinearMap.exact_subtype_mkQ N)
+      have h4' := Module.length_eq_add_of_exact
+        (N.restrictScalars Λ).subtype (N.restrictScalars Λ).mkQ
+        (N.restrictScalars Λ).subtype_injective (N.restrictScalars Λ).mkQ_surjective
+        (LinearMap.exact_subtype_mkQ (N.restrictScalars Λ))
+      simp_all only [(Submodule.Quotient.restrictScalarsEquiv _ _).length_eq,
+        Module.length_eq_one]
+      rw [← h, ← lt_top_iff_ne_top] at h''
+      set b := (Module.length A ↥N).lift (ENat.add_lt_top.mp h'').left
+      have h5 := h3 Λ b (ENat.coe_lift _ _).symm (ENat.coe_ne_top b)
+      have h6 : Module.length Λ (M ⧸ N) = Module.length Λ (ResidueField A) := by
+        obtain ⟨I, hi, hi'⟩ := isSimpleModule_iff_quot_maximal.mp h1
+        rw [isMaximal_iff] at hi
+        have x := (Classical.choice hi')
+        have y := (Submodule.quotEquivOfEq _ _ hi)
+        apply LinearEquiv.length_eq
+        exact (x ≪≫ₗ y).restrictScalars _
+      simp [b] at h5
+      rw [← h, add_mul, one_mul, h6, h5]
+      rfl
 
 lemma length_residue [IsLocalRing Λ] [IsLocalHom (algebraMap Λ A)] [IsResidueAlgebra Λ A] :
     Module.length Λ (ResidueField A) = 1 := by

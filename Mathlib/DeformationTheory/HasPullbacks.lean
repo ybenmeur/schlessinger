@@ -2,6 +2,7 @@ import Mathlib.DeformationTheory.Categories
 import Mathlib.RingTheory.Length
 import Mathlib.RingTheory.HopkinsLevitzki
 
+set_option linter.style.header false
 -- set_option profiler true
 
 universe u v
@@ -97,10 +98,10 @@ instance : IsResidueAlgebra Λ (pullbackSubalgebra f g) :=
 variable [IsLocalRing Λ]
 
 instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
-  rw [isArtinianRing_iff_isFiniteLength, ← Module.length_ne_top_iff, length_eq (Λ := Λ)]
-  rw [← LinearEquiv.length_eq (Subalgebra.toSubmoduleEquiv (pullbackSubalgebra f g))]
-  rw [Module.length_submodule, ←  lt_top_iff_ne_top]
-  apply Submodule.height_lt_top
+  apply isArtinian_of_tower Λ
+  change IsArtinian Λ ↥(pullbackSubalgebra f g).toSubmodule
+  apply isArtinian_of_submodule_of_artinian
+  exact isArtinian_prod
 
 ----- why slow
 @[simp]
