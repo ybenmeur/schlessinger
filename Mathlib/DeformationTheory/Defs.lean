@@ -4,23 +4,14 @@ import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Algebra.Prod
 import Mathlib.Algebra.Module.Submodule.RestrictScalars
 
+set_option linter.style.header false
+-- set_option profiler true
+
 universe u v w
 
 open CategoryTheory IsLocalRing Deformation Function Limits
 
-variable {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ] [IsLocalRing Λ]
-
--- TODO
--- tangent space
--- derivations?
--- small extension
--- essential
--- artin functors?
--- couple / pro couple
--- h_R  (hom functors)
--- smooth (nattrans)
--- hull
--- pro representable
+variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] -- [IsNoetherianRing Λ]
 
 section cotangentSpace
 
@@ -54,7 +45,6 @@ structure isSmallExtension : Prop where
   nonZero : RingHom.ker p.hom ≠ 0
   small : maximalIdeal Λ • (RingHom.ker p.hom).restrictScalars Λ = 0
 
-omit [IsNoetherianRing Λ] in
 lemma issmall_iff : maximalIdeal Λ • (RingHom.ker p.hom).restrictScalars Λ = 0 ↔
     ∀ (m : maximalIdeal Λ) (x : RingHom.ker p.hom), m • x = 0 := by
   constructor <;> intro h
@@ -80,57 +70,47 @@ def hR (R : ProArtinResAlg Λ) : ArtinResAlg Λ ⥤ Type _ :=
 variable (F : ArtinResAlg Λ ⥤ Type u)
 
 /-- a couple is a pair `(A, a)` with `a : F A` -/
-structure couple where
-  obj : ArtinResAlg Λ
-  elem : F.obj obj
+abbrev couple := Σ A, F.obj A
 
 structure couplemorphism (A B : couple F) where
-   hom : A.obj ⟶ B.obj
-   comp : F.map hom A.elem = B.elem
-
--- TODO
--- extend F to ProArtinResidueAlg
--- TODO : procouple, with inverse .. see `(A/m^n)` as a cocone ℕ ⥤ C,
--- take the limit of the image by F
--- Alternatively: replace ProArtinResidueAlg by the formal category of proj limits of C (?)
+   hom : A.1 ⟶ B.1
+   comp : F.map hom A.2 = B.2
 
 /-- extend a functor `F` by taking the projective limit of `(F A/m^n)` -/
 def CategoryTheory.Functor.completion : ProArtinResAlg Λ ⥤ Type u :=
   let a := F
   sorry
 
-/-- a couple is a pair `(A, a)` with `a : Fhat A` (the projective limit of `(F A/m^n)`) -/
-structure procouple where
- obj : ProArtinResAlg Λ
- elem : F.completion.obj obj
+/-- a procouple is a pair `(A, a)` with `a : Fhat A` (the projective limit of `(F A/m^n)`) -/
+abbrev procouple := Σ R, F.completion.obj R
 
--- TODO : canonical isomorphism from Fhat to natural transformation `hR → F`
+/-- TODO : canonical isomorphism from Fhat to natural transformation `hR → F` -/
 def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) : (hR R) ⟶ F where
   app := sorry
   naturality := sorry
--- somehow?
 
 /-- a procouple `(R, r)` for a functor `F` *pro-represents* `F` if the morphism `hR ⟶ F` induced
 by `r` is an isomorphism -/
-def prorepresents (x : procouple F) := IsIso (nattrans_of F x.elem)
+def prorepresents (x : procouple F) := IsIso (nattrans_of F x.2)
 
 
 -- smooth
 variable (G : ArtinResAlg Λ ⥤ Type u) (η : F ⟶ G)
 
 variable {F G} in
-noncomputable abbrev somemap {A B : ArtinResAlg Λ} (f : B ⟶ A) :
+/-- The maps involved in the definition of smooth natural transformation. -/
+noncomputable abbrev smooth_def_maps {A B : ArtinResAlg Λ} (f : B ⟶ A) :
     F.obj B ⟶ pullback (η.app A) (G.map f) :=
   pullback.lift (F.map f) (η.app B) (η.naturality f)
 
 /-- a natural transformation `F ⟹ G` is smooth if for any surjective `B ⟶ A` in `ArtinResidueAlg`
 the induced morphism `F B ⟶ F A ⨯_G(A) G B` is surjective -/
-def smooth := ∀ (A B : ArtinResAlg Λ) (f : B ⟶ A), Surjective f → Surjective (somemap η f)
----- enough for f small extensions
+def smooth := ∀ (A B : ArtinResAlg Λ) (f : B ⟶ A), Surjective f → Surjective (smooth_def_maps η f)
+---- TODO: enough for f small extensions
 
--- TODO : show the surjective thing
+-- TODO: show surjective
 
-
+-- TODO: show this for any trivsqrext
 instance : IsLocalAlgebra Λ (DualNumber (ResidueField Λ)) := sorry
 
 ---- temp noncomputable
@@ -143,17 +123,5 @@ the residue field `k` of `Λ` (i.e. `ε² = 0`). -/
 def tangentspaceF := F.obj dualNumber_in_C
 
 
----- universe moment? had to force `F` to go into some universe
----- it makes sense to me that the universes of codomain `F` and codomain `hR` need to be the same
----- what i dont get is that it shouldnt be `u` (type of `Λ`) it should be the type of `Hom`s
----- maybe i should force it or maybe there is a better way
----- apparently its because of dualnumber which has the univers of residuefield which has the
----- universe of Λ
-
----- Further note: here the definition of `t_R` comes from the functor `hR`
----- `t_R` can be defined in many ways (it is the space of `Λ`-derivations of `R` in `k`, and also
----- the dual of the Zariski cotangent space, and also `Hom(R,k[ε])`(that is the def here actually))
-/-- a procouple `(R, r)` for a functor `F` is a *hull* if the morphism `hR ⟶ F` induced
-by `r` is smooth and the induced map `t_R ⟶ t_F` of tangent spaces is bijective -/
-def hull (x : procouple F) := smooth _ _ (nattrans_of F x.elem) ∧
-  Bijective ((nattrans_of F x.elem).app dualNumber_in_C)
+def hull (x : procouple F) := smooth _ _ (nattrans_of F x.2) ∧
+  Bijective ((nattrans_of F x.2).app dualNumber_in_C)

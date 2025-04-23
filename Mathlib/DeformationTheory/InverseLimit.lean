@@ -3,6 +3,8 @@
 import Mathlib.Algebra.Algebra.Pi
 import Mathlib.Algebra.Algebra.Subalgebra.Basic
 
+set_option linter.style.header false
+
 /-!
 # Inverse limit of modules, abelian groups, rings.
 

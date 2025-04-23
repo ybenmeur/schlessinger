@@ -1,6 +1,7 @@
 import Mathlib.DeformationTheory.Prolimit
 import Mathlib.DeformationTheory.Categories
 
+set_option linter.style.header false
 -- set_option profiler true
 
 universe u v

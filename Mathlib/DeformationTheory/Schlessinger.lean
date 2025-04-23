@@ -1,5 +1,7 @@
 import Mathlib.DeformationTheory.Defs
 
+set_option linter.style.header false
+
 universe u v
 
 open CategoryTheory IsLocalRing Deformation Limits Function
@@ -7,14 +9,15 @@ open CategoryTheory IsLocalRing Deformation Limits Function
 variable {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ] [IsLocalRing Λ]
 variable (A : ArtinResAlg Λ) (B : ProArtinResAlg Λ)
 
+---- move this
 instance : IsResidueAlgebra Λ Λ where
   isSurjective' := by simp_all only [ResidueField.algebraMap_eq]; exact residue_surjective
 
+---- use iso ResidueField k ≅ k for k field
 instance : IsResidueAlgebra Λ (ResidueField Λ) where
   isSurjective' := by
     intro
     sorry
-    -- i want that the residuefield of a field is trivial (it wont literally be equal :( though)
 
 instance : IsLocalHom (algebraMap Λ (ResidueField Λ)) :=
   ResidueField.algebraMap_eq Λ ▸ isLocalHom_residue
@@ -34,12 +37,12 @@ def H1 :=
 
 def residuefield_in_C : ArtinResAlg Λ := sorry
 
----- name
-def idkwhatthismapis : dualNumber_in_C ⟶ residuefield_in_C (Λ:=Λ) := sorry
+---- TODO : define the residue maps as a Hom in general
+def residuehom_keps : dualNumber_in_C ⟶ residuefield_in_C (Λ:=Λ) := sorry
 
 class H2 : Prop where
   cond : ∀ (A' : ArtinResAlg Λ) (f : A' ⟶ residuefield_in_C),
-    Bijective (themap F f idkwhatthismapis)
+    Bijective (themap F f residuehom_keps)
 
 instance [H2 F] : AddCommMonoid (tangentspaceF F) := sorry
 instance [H2 F] : Module (ResidueField Λ) (tangentspaceF F) := sorry

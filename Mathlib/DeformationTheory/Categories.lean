@@ -63,6 +63,7 @@ lemma length_tower :
       rw [← h, add_mul, one_mul, h6, h5]
       rfl
 
+@[simp]
 lemma length_residue [IsLocalRing Λ] [IsLocalHom (algebraMap Λ A)] [IsResidueAlgebra Λ A] :
     Module.length Λ (ResidueField A) = 1 := by
   rw [← (IsResidueAlgebra.algEquiv Λ A).toLinearEquiv.length_eq]
@@ -74,7 +75,7 @@ lemma length_residue [IsLocalRing Λ] [IsLocalHom (algebraMap Λ A)] [IsResidueA
 lemma length_eq [IsLocalRing Λ] [IsLocalHom (algebraMap Λ A)] [IsResidueAlgebra Λ A] :
     Module.length A M = Module.length Λ M := by
   have := length_tower Λ A M
-  simpa [length_residue]
+  simpa using this
 
 end lem
 

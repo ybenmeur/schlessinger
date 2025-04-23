@@ -11,6 +11,8 @@ import Mathlib.CategoryTheory.ChosenFiniteProducts
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.LocalRing.AlgHom.Basic
 
+set_option linter.style.header false
+
 /-!
 # Category of local commutative algebras over a commutative ring
 
