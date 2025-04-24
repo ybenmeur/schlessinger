@@ -5,6 +5,8 @@ import Mathlib.RingTheory.LocalRing.AlgHom.Basic
 import Mathlib.Logic.Function.Defs
 import Mathlib.RingTheory.LocalRing.FLTDefs
 
+set_option linter.style.header false
+
 open Function
 open scoped TensorProduct
 

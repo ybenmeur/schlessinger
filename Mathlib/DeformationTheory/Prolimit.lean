@@ -30,8 +30,6 @@ instance : IsAdicComplete (maximalIdeal A) A := ⟨⟩
 instance : IsLocalRing (proLimit A) :=
   (algEquiv A A (maximalIdeal A)).toRingEquiv.isLocalRing
 
-instance : IsLocalHom (algEquiv A A (maximalIdeal A)) := sorry
-
 instance : IsNoetherianRing (proLimit A) :=
   isNoetherianRing_of_ringEquiv A (algEquiv A A _).toRingEquiv
 
@@ -40,7 +38,8 @@ instance : IsNoetherianRing (proLimit A) :=
 
 lemma maximalIdealProLimit :
     (maximalIdeal A).map (algEquiv A A _) = (maximalIdeal (proLimit A)) := by
-  sorry
+  apply eq_maximalIdeal
+  apply Ideal.map_isMaximal_of_equiv
 
 instance : isComplete (proLimit A) := by
   apply (algEquiv A A (maximalIdeal A)).toRingEquiv.isPrecomplete _ _ (maximalIdeal A)

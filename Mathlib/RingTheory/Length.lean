@@ -182,6 +182,29 @@ lemma Module.length_le_of_surjective : Module.length R P ≤ Module.length R M :
     (LinearMap.exact_subtype_ker_map g)]
   exact le_add_self
 
+include hg in
+lemma Module.length_eq_add_of_surjective : Module.length R M =
+    Module.length R P + length R (LinearMap.ker g) := by
+  rw [Module.length_eq_add_of_exact (LinearMap.ker g).subtype g (Submodule.subtype_injective _) hg
+    (LinearMap.exact_subtype_ker_map g)]
+  apply add_comm
+
+include hg in
+lemma Module.injective_of_eq_finite_length_of_surjective (h : Module.length R P ≠ ⊤) :
+    Module.length R M = Module.length R P → Function.Injective g := by
+  rw [Module.length_eq_add_of_exact (LinearMap.ker g).subtype g (Submodule.subtype_injective _) hg
+    (LinearMap.exact_subtype_ker_map g)]
+  have := (ENat.add_left_injective_of_ne_top h)
+  intro h'
+  rw [← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot, ← length_eq_zero_iff (R := R)]
+  apply this
+  simpa using h'
+
+include hg in
+lemma Module.bijective_of_eq_finite_length_of_surjective (h : Module.length R P ≠ ⊤) :
+    Module.length R M = Module.length R P → Function.Bijective g :=
+  fun h' ↦ ⟨Module.injective_of_eq_finite_length_of_surjective g hg h h', hg⟩
+
 variable (R M N) in
 @[simp]
 lemma Module.length_prod :
@@ -274,3 +297,19 @@ lemma Module.length_eq_finrank
     (K M : Type*) [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M] :
     Module.length K M = Module.finrank K M := by
   simp [Module.length_of_free]
+
+-- variable (S : Type*) [Ring S] [SMul R S] [Module S M] [IsScalarTower R S M]
+
+-- @[simp]
+-- lemma length_quot_restrictScalars (N : Submodule S M) :
+--     Module.length R (M ⧸ (N.restrictScalars S)) = Module.length R (M ⧸ N) :=
+--   (Submodule.Quotient.restrictScalarsEquiv R N).length_eq
+
+-- @[simp]
+-- lemma length_restrictScalars (N : Submodule S M) :
+--     Module.length R (N.restrictScalars S) = Module.length R N := rfl
+
+-- lemma length_le_tower : Module.length S M ≤ Module.length R M := by
+--   simp only [Module.length, WithBot.unbot_le_iff, WithBot.coe_unbot]
+--   apply Order.krullDim_le_of_strictMono (Submodule.restrictScalars _)
+--   tauto
