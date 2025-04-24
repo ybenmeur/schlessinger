@@ -67,7 +67,9 @@ lemma isunit_iff_fst_pullback (x : pullbackSubalgebra f g) :
       rw [mul_comm _ (f _), mul_assoc] at hb1
       simp_all only [mul_one]
 
-variable [IsLocalAlgebra Λ X] [IsLocalAlgebra Λ Y] [IsLocalAlgebra Λ Z]
+variable [IsLocalRing X] [IsLocalHom (algebraMap Λ X)]
+  [IsLocalRing Y] [IsLocalHom (algebraMap Λ Y)]
+  [IsLocalRing Z] [IsLocalHom (algebraMap Λ Z)]
 
 instance : IsLocalRing (pullbackSubalgebra f g) where
   exists_pair_ne := exists_pair_ne ↥(pullbackSubalgebra f g)
@@ -81,8 +83,6 @@ instance : IsLocalRing (pullbackSubalgebra f g) where
 
 instance : IsLocalHom (algebraMap Λ (pullbackSubalgebra f g)) where
   map_nonunit := by simp [isunit_iff_fst_pullback]
-
-instance : IsLocalAlgebra Λ (pullbackSubalgebra f g) := ⟨⟩
 
 instance isLocalHom_fst : IsLocalHom (pullbackSubalgebra_fst f g) where
   map_nonunit := by simp [isunit_iff_fst_pullback]
@@ -106,7 +106,8 @@ instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
 ----- why slow
 @[simp]
 def pullbackinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : ArtinResAlg Λ :=
-  @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.hom g.hom) _ _ _ (instIsArtinianPullback f.hom g.hom) _
+  @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.hom g.hom) _ _ _ _
+    (instIsArtinianPullback f.hom g.hom) _
 
 @[simp]
 def fstinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ X :=

@@ -150,21 +150,58 @@ theorem smallext_induction {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂
     (h0 : ∀ {A₁ A₂ : ArtinResAlg Λ} (q : A₁ ⟶ A₂), Bijective q → C q)
     (ih : ∀ {A₁ A₂ A₃ : ArtinResAlg Λ} (q₁ : A₁ ⟶ A₂) (q₂ : A₂ ⟶ A₃),
       Surjective q₁ → IsSmallExtension q₁ → Surjective q₂ → C q₂ → C (q₁ ≫ q₂)) : C p := by
-  generalize hn : length Λ B - length Λ A = n
+  nontriviality B.obj
+  nontriviality A.obj
+  generalize hn : length Λ B = n
   induction' n using ENat.nat_induction with n ihn generalizing A B
-  · apply h0
-    apply bijective_of_eq_finite_length_of_surjective p.hom.toLinearMap h (Module.length_ne_top)
-    apply le_antisymm
-    · exact tsub_eq_zero_iff_le.mp hn
-    · exact length_le_of_surjective p.hom.toLinearMap h
-  · sorry -- proof sketch : if ker = 0 then h0
-    -- else : take 0 < I ≤ ker
-    -- B → B/I is a small extension and factors p
-    -- length B = length B/I + 1 so induction works
-    -- issue : this is stated in category so everything is more annoying to define
-  · rw [ENat.sub_eq_top_iff] at hn
-    exfalso
-    exact Module.length_ne_top hn.1
+  · exfalso
+    rw [length_eq_zero_iff] at hn
+    exact false_of_nontrivial_of_subsingleton ↑B.obj
+  · by_cases hk : ker p.hom = ⊥
+    · apply h0
+      rw [← injective_iff_ker_eq_bot] at hk
+      exact ⟨hk, h⟩
+    · have ⟨N, ⟨eq, ne⟩, min⟩ := wellFounded_lt.has_min {N | N ≤ ker p.hom ∧ N ≠ ⊥}
+        ⟨_, le_refl _, hk⟩
+      have nontriv : Nontrivial (B ⧸ N) := by
+        apply Ideal.Quotient.nontrivial
+        apply ne_top_of_le_ne_top _ eq
+        exact ker_ne_top (LocalAlg.Hom.hom p)
+      have aaa : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
+        have : (Ideal.Quotient.mkₐ Λ N).toRingHom = (algebraMap B (B ⧸ N)) := rfl
+        rw [this]
+        infer_instance
+      set q₁ : B ⟶ ArtinResAlg.of Λ (B ⧸ N) := (LocalAlg.ofHom (Ideal.Quotient.mkₐ Λ N))
+      have hq₁ : IsSmallExtension (Λ:=Λ) (A:=.of Λ (B ⧸ N)) q₁ := by
+        rw [isSmallExtension_iff, isSimpleModule_iff_isAtom]
+        have : (ker (LocalAlg.Hom.hom q₁)) = N := Ideal.Quotient.mkₐ_ker Λ N
+        rw [this]
+        refine ⟨ne, ?_⟩
+        intro b hb
+        by_contra hc
+        specialize min b ⟨le_trans hb.le eq, hc⟩
+        exact min hb
+      have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom (fun a ha ↦ eq ha)).toRingHom := by
+        rw [Ideal.Quotient.liftₐ]
+        infer_instance
+      set q₂ : ArtinResAlg.of Λ (B ⧸ N) ⟶ A :=
+        (LocalAlg.ofHom (Ideal.Quotient.liftₐ N p.hom (fun a ha ↦ eq ha)))
+      have : q₁ ≫ q₂ = p := rfl
+      rw [← this]
+      apply ih
+      · exact Ideal.Quotient.mkₐ_surjective Λ N
+      · exact hq₁
+      · exact Ideal.Quotient.lift_surjective_of_surjective N _ h
+      · apply ihn
+        · exact Ideal.Quotient.lift_surjective_of_surjective N _ h
+        · infer_instance
+        · infer_instance
+        · simp [carrier_obj_of]
+          rw [(isSmallExtension_iff_length q₁ (Ideal.Quotient.mkₐ_surjective Λ N)).mp hq₁] at hn
+          simp [carrier_obj_of] at hn
+          exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
+  · exfalso
+    exact Module.length_ne_top hn
 
 def IsEssential : Prop :=
   ∀ (C : ArtinResAlg Λ) (q : C ⟶ B), Surjective (q ≫ p) → Surjective q

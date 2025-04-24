@@ -12,3 +12,15 @@ instance IsLocalRing.quot : IsLocalRing (R ⧸ I) := .of_surjective' _ Ideal.Quo
 
 instance IsLocalHom.quotient_mk : IsLocalHom (algebraMap R (R ⧸ I)) :=
   .of_surjective _ Ideal.Quotient.mk_surjective
+
+variable {Λ : Type*} [CommRing Λ] [Algebra Λ R] [IsLocalHom (algebraMap Λ R)]
+
+instance IsLocalHom.algebraMap_quotient : IsLocalHom (algebraMap Λ (R ⧸ I)) := by
+  have : (algebraMap Λ (R ⧸ I)) = (algebraMap R (R ⧸ I)).comp (algebraMap Λ R) := rfl
+  rw [this]
+  exact RingHom.isLocalHom_comp (algebraMap R (R ⧸ I)) (algebraMap Λ R)
+
+instance IsLocalHom.lift {S : Type*} [I.IsTwoSided] [Semiring S] (f : R →+* S) [h : IsLocalHom f]
+    (H : ∀ a ∈ I, f a = 0) : IsLocalHom (Ideal.Quotient.lift I f H) := by
+  rw [← Ideal.Quotient.lift_comp_mk I f H] at h
+  apply isLocalHom_of_comp_surj _ _ (Ideal.Quotient.mk_surjective)

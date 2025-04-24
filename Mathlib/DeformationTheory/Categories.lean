@@ -81,7 +81,7 @@ end lem
 
 variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ] [IsLocalRing Λ]
 variable (A : LocalAlg Λ)
-variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalAlgebra Λ X]
+variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X] [IsLocalHom (algebraMap Λ X)]
 
 variable (Λ) in
 class isArtinResAlg : Prop extends IsArtinianRing X, IsResidueAlgebra Λ X
@@ -101,7 +101,8 @@ variable (Λ) in
 def ArtinResAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResAlg Λ := by tauto
 
 variable (Λ) in
-def ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalAlgebra Λ X]
+def ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
     [IsArtinianRing X] [IsResidueAlgebra Λ X] : ArtinResAlg Λ := .of' Λ (.of Λ X)
 
 variable (B : ArtinResAlg Λ)
@@ -124,10 +125,12 @@ instance [isArtinResAlg Λ X] [IsLocalRing Λ] : IsNoetherian Λ X :=
 
 lemma coe_of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : (ArtinResAlg.of' Λ A) = A := rfl
 
-lemma carrier_obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalAlgebra Λ X]
+lemma carrier_obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
     [IsArtinianRing X] [IsResidueAlgebra Λ X] : (ArtinResAlg.of Λ X : Type v) = X := rfl
 
-lemma obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalAlgebra Λ X]
+lemma obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
     [IsArtinianRing X] [IsResidueAlgebra Λ X] :
     (ArtinResAlg.of Λ X).obj = LocalAlg.of Λ X := rfl
 

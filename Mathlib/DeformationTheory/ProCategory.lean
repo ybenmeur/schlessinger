@@ -26,7 +26,8 @@ def ProArtinResAlg.of' [IsNoetherianRing A] [isComplete A] [IsResidueAlgebra Λ 
     ProArtinResAlg Λ := by tauto
 
 variable (Λ) in
-abbrev ProArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalAlgebra Λ X]
+abbrev ProArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
     [IsNoetherianRing X] [isComplete X]
     [IsResidueAlgebra Λ X] :
     ProArtinResAlg Λ := .of' Λ (.of Λ X)

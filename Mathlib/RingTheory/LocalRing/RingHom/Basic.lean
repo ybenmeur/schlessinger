@@ -40,6 +40,15 @@ theorem isLocalHom_of_comp (f : R →+* S) (g : S →+* T) [IsLocalHom (g.comp f
     IsLocalHom f :=
   ⟨fun _ ha => (isUnit_map_iff (g.comp f) _).mp (g.isUnit_map ha)⟩
 
+theorem isLocalHom_of_comp_surj (f : R →+* S) (g : S →+* T) (h : Function.Surjective f)
+    [IsLocalHom (g.comp f)] : IsLocalHom g where
+  map_nonunit := by
+    intro a ha
+    obtain ⟨b, hb⟩ := h a
+    subst hb
+    apply RingHom.isUnit_map f
+    exact (isUnit_map_iff (g.comp f) b).mp ha
+
 /-- If `f : R →+* S` is a local ring hom, then `R` is a local ring if `S` is. -/
 theorem RingHom.domain_isLocalRing {R S : Type*} [Semiring R] [CommSemiring S] [IsLocalRing S]
     (f : R →+* S) [IsLocalHom f] : IsLocalRing R := by
