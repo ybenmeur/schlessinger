@@ -1,7 +1,7 @@
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 
-universe u v w t
+universe u v
 
 suppress_compilation
 
@@ -9,7 +9,7 @@ open LinearMap Submodule Function LinearMap
 
 namespace AdicCompletion
 
-variable {R : Type u} [CommRing R] {I : Ideal R} {M : Type u} [AddCommGroup M] [Module R M]
+variable {R : Type u} [CommRing R] {I : Ideal R} {M : Type v} [AddCommGroup M] [Module R M]
 
 variable (I M) in
 /-- Adic completion of `M^n` is `(AdicCompletion I M)^n`. -/

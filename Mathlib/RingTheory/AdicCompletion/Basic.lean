@@ -560,6 +560,7 @@ theorem isPrecomplete_iff_of_surjective : IsPrecomplete I M ↔ Function.Surject
   apply_fun eval I M n at b
   simp_all [SModEq.def]
 
+/-- The linear equivalence of an `I`-adially complete module. -/
 @[simps!]
 def linEquiv [IsAdicComplete I M] : M ≃ₗ[R] AdicCompletion I M :=
   .ofBijective (of I M) ⟨of_injective _ _, of_surjective _ _⟩
@@ -611,3 +612,42 @@ theorem le_jacobson_bot [IsAdicComplete I R] : I ≤ (⊥ : Ideal R).jacobson :=
     exact Ideal.mul_mem_right _ (I ^ _) (Ideal.pow_mem_pow hx _)
 
 end IsAdicComplete
+
+namespace LinearEquiv
+
+theorem isPrecomplete [h : IsPrecomplete I M] (e : M ≃ₗ[R] N) : IsPrecomplete I N := by
+  simp_all only [isPrecomplete_iff]
+  intro f hf
+  set g := fun n ↦ e.symm (f n)
+  specialize h g
+  have : (∀ {m n : ℕ}, m ≤ n → g m ≡ g n [SMOD (I ^ m • ⊤ : Submodule R M)]) := by
+    intro n m hnm
+    specialize hf hnm
+    have := SModEq.map hf e.symm.toLinearMap
+    simp_all [g]
+  obtain ⟨l, hl⟩ := h this
+  use e l
+  have (n) := SModEq.map (hl n) e.toLinearMap
+  simp_all [g]
+
+end LinearEquiv
+
+namespace RingEquiv
+
+variable (R S : Type*) [CommRing R] [CommRing S]
+variable (I : Ideal R) (J : Ideal S)
+
+theorem isPrecomplete [h' : IsPrecomplete I R] (e : R ≃+* S) (h : I.map e = J) :
+    IsPrecomplete J S := by
+  simp_all only [isPrecomplete_iff, smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
+  intro f hf
+  have (n) : (I ^ n).mapHom e = (I.mapHom e) ^ n := RingHom.map_pow (Ideal.mapHom e) I n
+  simp_all only [Ideal.mapHom_apply]
+  simp_rw [← this, ← Ideal.symm_apply_mem_of_equiv_iff] at hf ⊢
+  specialize h' (fun n ↦ e.symm (f n))
+  simp_all only [map_sub, implies_true, forall_const]
+  obtain  ⟨l, hl⟩ := h'
+  use e l
+  simp_all
+
+end RingEquiv

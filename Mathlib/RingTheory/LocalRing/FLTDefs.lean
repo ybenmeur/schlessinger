@@ -2,6 +2,8 @@
 
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
+set_option linter.style.header false
+
 variable {R : Type*} [CommRing R] [IsLocalRing R] (I : Ideal R) [Nontrivial (R ⧸ I)]
 
 open IsLocalRing

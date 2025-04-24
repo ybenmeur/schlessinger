@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.AdicCompletion.Exactness
+import Mathlib.RingTheory.AdicCompletion.IsPrecomplete
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 
 set_option linter.style.header false
@@ -12,36 +13,40 @@ set_option linter.style.header false
 universe u v
 
 variable {Λ : Type u} [CommRing Λ]
-variable (A : Type v) [CommRing A] [Algebra Λ A] [IsLocalRing A]
+variable (A : Type v) [CommRing A] [Algebra Λ A] [IsLocalRing A] [IsNoetherianRing A]
 
 open IsLocalRing AdicCompletion
 
-variable (Λ) in
 abbrev proLimit := AdicCompletion (maximalIdeal A) A
-
-/- lemma inj_inj [IsNoetherianRing A] : IsHausdorff (maximalIdeal A) A := by
-  exact?
-  constructor
-  intro a ha
-  rw [← Ideal.mem_bot,
-    ← Ideal.iInf_pow_eq_bot_of_isLocalRing (maximalIdeal A) Ideal.IsPrime.ne_top', Ideal.mem_iInf]
-  intro n
-  specialize ha n
-  simp at ha
-  exact Ideal.Quotient.eq_zero_iff_mem.mp ha -/
 
 abbrev isComplete := IsPrecomplete (maximalIdeal A) A
 
----- TODO: define algEquiv to get this
--- instance [IsNoetherianRing A] [isComplete A] : IsLocalRing (proLimit A) :=
-  -- RingEquiv.isLocalRing (linEquiv _ _).toRingEquiv
+section isComplete
 
--- instance [IsNoetherianRing A] [isComplete A] : IsNoetherianRing (proLimit Λ A) :=
---   isNoetherianRing_of_ringEquiv A (equiv_prolimit Λ A).toRingEquiv
+variable [isComplete A]
 
--- instance [IsNoetherianRing A] [isComplete A] : isComplete Λ (proLimit Λ A) := by
---   have := (equiv_prolimit Λ A).toRingEquiv
---   sorry
+instance : IsAdicComplete (maximalIdeal A) A := ⟨⟩
+
+instance : IsLocalRing (proLimit A) :=
+  (algEquiv A A (maximalIdeal A)).toRingEquiv.isLocalRing
+
+instance : IsLocalHom (algEquiv A A (maximalIdeal A)) := sorry
+
+instance : IsNoetherianRing (proLimit A) :=
+  isNoetherianRing_of_ringEquiv A (algEquiv A A _).toRingEquiv
+
+-- instance {M : Type*} [CommRing M] [Module A M] (I : Ideal A):
+--     IsPrecomplete I (AdicCompletion I M) := inferInstance
+
+lemma maximalIdealProLimit :
+    (maximalIdeal A).map (algEquiv A A _) = (maximalIdeal (proLimit A)) := by
+  sorry
+
+instance : isComplete (proLimit A) := by
+  apply (algEquiv A A (maximalIdeal A)).toRingEquiv.isPrecomplete _ _ (maximalIdeal A)
+  exact (maximalIdealProLimit _)
+
+end isComplete
 
 instance isComplete_of_artinian [IsArtinianRing A] : isComplete A := by
   rw [isComplete, isPrecomplete_iff]

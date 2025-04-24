@@ -276,4 +276,17 @@ example : module I = @Algebra.toModule (AdicCompletion I R)
     (AdicCompletion I R) _ _ (Algebra.id _) := by
   with_reducible_and_instances rfl
 
+variable (R S) in
+/-- The canonical algebra morphism to the completion. -/
+def ofₐ [Algebra S R] : R →ₐ[S] AdicCompletion I R :=
+  AlgHom.ofLinearMap (of I R) rfl (fun _ _ ↦ rfl)
+
+variable (R S) in
+/-- The algebra equivalence of an `I`-adially complete algebra. -/
+@[simps!]
+def algEquiv [Algebra S R] [IsAdicComplete I R] : R ≃ₐ[S] AdicCompletion I R :=
+  AlgEquiv.ofLinearEquiv ((linEquiv I R).restrictScalars S) rfl (fun _ _ ↦ rfl)
+
+example [Algebra S R] [IsAdicComplete I R] : ofₐ R S I = algEquiv R S I := rfl
+
 end AdicCompletion
