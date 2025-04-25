@@ -11,15 +11,15 @@ universe u v w
 
 open CategoryTheory IsLocalRing Deformation Function Limits
 
-variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] -- [IsNoetherianRing Λ]
+variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ]
 
 section cotangentSpace
 
-variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+variable [IsLocalRing Λ] (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
 
 variable (Λ) in
 @[simps]
-def denom [isProArtinResAlg Λ X] : Submodule Λ (maximalIdeal X) where
+def denom : Submodule Λ (maximalIdeal X) where
   carrier := setOf fun x ↦ x.1 ∈ maximalIdeal X ^ 2 ⊔ Ideal.map (algebraMap Λ X) (maximalIdeal Λ)
   add_mem' := by
     intro a b a_1 a_2
@@ -33,6 +33,7 @@ def denom [isProArtinResAlg Λ X] : Submodule Λ (maximalIdeal X) where
     rw [Algebra.smul_def]
     exact Ideal.mul_mem_left _ _ h
 
+def relativeCotangentSpace := (maximalIdeal X) ⧸ denom Λ X
 def relativeCotangentSpace [isProArtinResAlg Λ X] :=
   (maximalIdeal X) ⧸ denom Λ X
 
@@ -49,20 +50,17 @@ structure IsSmallExtension : Prop where
   nonZero : ker p.hom ≠ 0
   small : maximalIdeal B * (ker p.hom) = 0
 
-omit [IsLocalRing Λ] in
-lemma lem : IsSmallExtension p → IsSimpleModule B (ker p.hom) := by
+lemma lem : IsSmallExtension p → IsAtom (ker p.hom) := by
   rintro ⟨⟨r, hr⟩, b, c⟩
-  refine isSimpleModule_iff_isAtom.mpr ?_
-  refine isAtom_iff_le_of_ge.mpr ⟨b, ?_⟩
-  intro I h1 h2 x hx
+  refine isAtom_iff_le_of_ge.mpr ⟨b, fun I h1 h2 x hx ↦ ?_⟩
   simp_all only [Ideal.submodule_span_eq, zero_eq_bot, ne_eq, Ideal.span_singleton_eq_bot]
   rw [Ideal.mem_span_singleton] at hx
   obtain ⟨s, hs⟩ := hx
   subst hs
-  obtain ⟨i, hi, hi'⟩ : ∃ i, i ∈ I ∧ i ≠ 0 := exists_mem_ne_zero_of_ne_bot h1
-  have := h2 hi
-  rw [Ideal.mem_span_singleton] at this
-  obtain ⟨si, hsi⟩ := this
+  obtain ⟨i, hi, hi'⟩ := exists_mem_ne_zero_of_ne_bot h1
+  specialize h2 hi
+  rw [Ideal.mem_span_singleton] at h2
+  obtain ⟨si, hsi⟩ := h2
   subst hsi
   have : IsUnit si := by
     rw [← @IsLocalRing.not_mem_maximalIdeal]
@@ -70,83 +68,57 @@ lemma lem : IsSmallExtension p → IsSimpleModule B (ker p.hom) := by
     rw [mul_comm] at hi'
     apply hi'
     have : si * r ∈ maximalIdeal ↑B.obj * Ideal.span {r} := by
-      apply Ideal.mul_mem_mul
-      · exact h
-      · exact Ideal.mem_span_singleton_self r
-    rw [c] at this
-    exact this
-  have : r * s = (r * si) * (this.unit⁻¹ * s) := by
-    field_simp
-    ring
+      apply Ideal.mul_mem_mul h
+      exact Ideal.mem_span_singleton_self r
+    rwa [c] at this
+  have : r * s = (r * si) * (this.unit⁻¹ * s) := by field_simp; ring
   rw [this]
   exact Ideal.IsTwoSided.mul_mem_of_left _ hi
 
-omit [IsLocalRing Λ] in
-lemma lem' : IsSimpleModule B (ker p.hom) → IsSmallExtension p := by
-  rw [isSimpleModule_iff_isAtom]
+lemma lem' : IsAtom (ker p.hom) → IsSmallExtension p := by
   intro h
   constructor
-  · have : (ker (LocalAlg.Hom.hom p)) ≠ ⊥ := h.1
-    obtain ⟨r, hr, hr'⟩ := exists_mem_ne_zero_of_ne_bot this
-    use r
-    symm
+  · obtain ⟨r, hr, hr'⟩ := exists_mem_ne_zero_of_ne_bot h.1
+    refine ⟨r, Eq.symm ?_⟩
     rw [← IsAtom.le_iff_eq h]
     · exact (span_singleton_le_iff_mem r (ker (LocalAlg.Hom.hom p))).mpr hr
-    · simp_all only [ne_eq, mem_ker, Ideal.submodule_span_eq,
-        Ideal.span_singleton_eq_bot, not_false_eq_true]
+    · simp_all
   · exact h.1
   · apply h.2
     by_contra hc
-    simp_all [lt_iff_le_and_ne]
-    have : maximalIdeal ↑B.obj * ker (LocalAlg.Hom.hom p) ≤ ker (LocalAlg.Hom.hom p) := by
-      exact Ideal.mul_le_left
-    simp_all
+    simp only [lt_iff_le_and_ne, Ideal.mul_le_left, ne_eq, true_and, not_not] at hc
     have (n) : maximalIdeal ↑B.obj ^ n * ker (LocalAlg.Hom.hom p) = ker (LocalAlg.Hom.hom p) := by
       induction n
       · simp
       · rwa [pow_add, pow_one, mul_assoc, hc]
-    have ⟨a, b⟩ := IsArtinianRing.isNilpotent_jacobson_bot (R:=B)
-    rw [IsLocalRing.jacobson_eq_maximalIdeal] at b
-    · specialize this a
-      apply h.1
-      symm
-      simpa [b] using this
-    · exact Ne.symm top_ne_bot
+    have ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson_bot (R:=B)
+    rw [IsLocalRing.jacobson_eq_maximalIdeal _ top_ne_bot.symm] at hn
+    specialize this n
+    apply h.1
+    symm
+    simpa [hn] using this
 
-omit [IsLocalRing Λ] in
-lemma isSmallExtension_iff : IsSmallExtension p ↔ IsSimpleModule B (ker p.hom) := ⟨lem p, lem' p⟩
+/-- A morphism is a small extension if and only if its kernel is a minimal nonzero ideal. -/
+lemma isSmallExtension_iff : IsSmallExtension p ↔ IsAtom (ker p.hom) := ⟨lem p, lem' p⟩
 
-lemma isSmallExtension_iff_length (h : Surjective p) :
+/-- A surjective morphism is a small extension if and only if it reduces length by `1`. -/
+lemma isSmallExtension_iff_length [IsLocalRing Λ] (h : Surjective p) :
     IsSmallExtension p ↔ Module.length Λ B = Module.length Λ A + 1 := by
-  rw [isSmallExtension_iff, ← Module.length_eq_one_iff, length_eq Λ]
+  rw [isSmallExtension_iff, ←  isSimpleModule_iff_isAtom, ← Module.length_eq_one_iff, length_eq Λ]
   have : Module.length Λ B = Module.length Λ (ker (LocalAlg.Hom.hom p)) + Module.length Λ A := by
-    refine Module.length_eq_add_of_exact ?_ ?_ ?_ ?_ ?_
-    · exact Submodule.subtype ((ker (LocalAlg.Hom.hom p)).restrictScalars _)
-    · exact p.hom.toLinearMap
-    · apply Submodule.subtype_injective
-    · exact h
-    · rw [Exact]
-      intro y -- aesop proof
-      simp_all only [AlgHom.toLinearMap_apply, Set.mem_range, Subtype.exists, mem_ker]
-      apply Iff.intro
-      · intro a
-        apply Exists.intro
-        · apply Exists.intro
-          · rfl
-          · simp_all only
-      · intro a
-        obtain ⟨w, h_1⟩ := a
-        obtain ⟨w_1, h_1⟩ := h_1
-        subst h_1
-        exact w_1
+    rw [add_comm]
+    exact length_eq_add_of_surjective p.hom.toLinearMap h
   rw [this, add_comm]
   have : Module.length Λ ↑A.obj ≠ ⊤ := Module.length_ne_top
   rw [(ENat.add_right_injective_of_ne_top this).eq_iff]
 
-
+-- maybe replace Bijective with Iso
+-- this should be true if we swap q₁ and q₂ in ih but idk how to prove it nicely
+/-- If a property is true for isomorphisms and stable by composing on the (categorical) left
+by small extensions, then it is true for any surjective morphism. -/
 @[elab_as_elim]
-theorem smallext_induction {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂) → Prop} (p : B ⟶ A)
-    (h : Surjective p)
+theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂) → Prop}
+    (p : B ⟶ A) (h : Surjective p)
     (h0 : ∀ {A₁ A₂ : ArtinResAlg Λ} (q : A₁ ⟶ A₂), Bijective q → C q)
     (ih : ∀ {A₁ A₂ A₃ : ArtinResAlg Λ} (q₁ : A₁ ⟶ A₂) (q₂ : A₂ ⟶ A₃),
       Surjective q₁ → IsSmallExtension q₁ → Surjective q₂ → C q₂ → C (q₁ ≫ q₂)) : C p := by
@@ -167,39 +139,30 @@ theorem smallext_induction {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂
         apply Ideal.Quotient.nontrivial
         apply ne_top_of_le_ne_top _ eq
         exact ker_ne_top (LocalAlg.Hom.hom p)
-      have aaa : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
-        have : (Ideal.Quotient.mkₐ Λ N).toRingHom = (algebraMap B (B ⧸ N)) := rfl
-        rw [this]
+      have : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
+        change IsLocalHom (algebraMap B (B ⧸ N))
         infer_instance
+      have surj_mk := Ideal.Quotient.mkₐ_surjective Λ N
       set q₁ : B ⟶ ArtinResAlg.of Λ (B ⧸ N) := (LocalAlg.ofHom (Ideal.Quotient.mkₐ Λ N))
       have hq₁ : IsSmallExtension (Λ:=Λ) (A:=.of Λ (B ⧸ N)) q₁ := by
-        rw [isSmallExtension_iff, isSimpleModule_iff_isAtom]
         have : (ker (LocalAlg.Hom.hom q₁)) = N := Ideal.Quotient.mkₐ_ker Λ N
-        rw [this]
+        rw [isSmallExtension_iff, this]
         refine ⟨ne, ?_⟩
         intro b hb
         by_contra hc
-        specialize min b ⟨le_trans hb.le eq, hc⟩
-        exact min hb
-      have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom (fun a ha ↦ eq ha)).toRingHom := by
+        exact min b ⟨le_trans hb.le eq, hc⟩ hb
+      have lift_cond : ∀ a ∈ N, (LocalAlg.Hom.hom p) a = 0 := (fun _ ha ↦ eq ha)
+      have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom lift_cond).toRingHom := by
         rw [Ideal.Quotient.liftₐ]
         infer_instance
       set q₂ : ArtinResAlg.of Λ (B ⧸ N) ⟶ A :=
-        (LocalAlg.ofHom (Ideal.Quotient.liftₐ N p.hom (fun a ha ↦ eq ha)))
-      have : q₁ ≫ q₂ = p := rfl
-      rw [← this]
-      apply ih
-      · exact Ideal.Quotient.mkₐ_surjective Λ N
-      · exact hq₁
-      · exact Ideal.Quotient.lift_surjective_of_surjective N _ h
-      · apply ihn
-        · exact Ideal.Quotient.lift_surjective_of_surjective N _ h
-        · infer_instance
-        · infer_instance
-        · simp [carrier_obj_of]
-          rw [(isSmallExtension_iff_length q₁ (Ideal.Quotient.mkₐ_surjective Λ N)).mp hq₁] at hn
-          simp [carrier_obj_of] at hn
-          exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
+        (LocalAlg.ofHom (Ideal.Quotient.liftₐ N p.hom lift_cond))
+      have surj_lift := Ideal.Quotient.lift_surjective_of_surjective N lift_cond h
+      change C (q₁ ≫ q₂)
+      apply ih _ _ surj_mk hq₁ surj_lift
+      apply ihn _ surj_lift ‹_› ‹_›
+      rw [(isSmallExtension_iff_length q₁ surj_mk).mp hq₁] at hn
+      exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
   · exfalso
     exact Module.length_ne_top hn
 
@@ -259,6 +222,8 @@ def IsSmooth := ∀ (A B : ArtinResAlg Λ) (f : B ⟶ A), Surjective f → Surje
 ---- TODO: enough for f small extensions
 
 -- TODO: show surjective
+
+variable [IsLocalRing Λ]
 
 -- TODO: show this for any trivsqrext
 instance : IsLocalAlgebra Λ (DualNumber (ResidueField Λ)) := sorry
