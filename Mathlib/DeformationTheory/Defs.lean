@@ -3,6 +3,7 @@ import Mathlib.DeformationTheory.HasPullbacks
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Algebra.Prod
 import Mathlib.Algebra.Module.Submodule.RestrictScalars
+import Mathlib.RingTheory.Ideal.Cotangent
 
 set_option linter.style.header false
 -- set_option profiler true
@@ -18,24 +19,102 @@ section cotangentSpace
 variable [IsLocalRing Λ] (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
 
 variable (Λ) in
-@[simps]
-def denom : Submodule Λ (maximalIdeal X) where
-  carrier := setOf fun x ↦ x.1 ∈ maximalIdeal X ^ 2 ⊔ Ideal.map (algebraMap Λ X) (maximalIdeal Λ)
-  add_mem' := by
-    intro a b a_1 a_2
-    simp_all only [Set.mem_setOf_eq, Submodule.coe_add]
-    apply Submodule.add_mem <;> trivial
-  zero_mem' := by
-    simp_all only [Set.mem_setOf_eq, ZeroMemClass.coe_zero, Submodule.zero_mem]
-  smul_mem' := by
-    intro c x h
-    simp_all only [Set.mem_setOf_eq, SetLike.val_smul_of_tower]
-    rw [Algebra.smul_def]
-    exact Ideal.mul_mem_left _ _ h
+abbrev denom_ideal : Ideal X := maximalIdeal X ^ 2 ⊔ Ideal.map (algebraMap Λ X) (maximalIdeal Λ)
 
-def relativeCotangentSpace := (maximalIdeal X) ⧸ denom Λ X
-def relativeCotangentSpace [isProArtinResAlg Λ X] :=
-  (maximalIdeal X) ⧸ denom Λ X
+variable (Λ) in
+abbrev denom : Submodule X (maximalIdeal X) :=
+  Submodule.comap (Submodule.subtype (maximalIdeal X)) (denom_ideal Λ X)
+
+
+-- variable (Λ) in
+-- abbrev denom_sub : Submodule Λ X := (denom_ideal Λ X).restrictScalars Λ
+
+-- variable (Λ) in
+-- @[simp]
+-- def denom' : Submodule Λ (maximalIdeal X) :=
+--   (denom_sub Λ X).comap (Submodule.subtype ((maximalIdeal X).restrictScalars Λ))
+
+variable (Λ) in
+abbrev relativeCotangentSpace := (maximalIdeal X) ⧸ denom Λ X
+
+variable {X} {Y : Type v} [CommRing Y] [Algebra Λ Y] [IsLocalRing Y]
+  (f : X →ₐ[Λ] Y) [IsLocalHom f]
+
+def relativeCotangentSpace.map_aux :
+    (maximalIdeal X) →ₗ[Λ] (maximalIdeal Y) := by
+  change (maximalIdeal X).restrictScalars Λ →ₗ[Λ] (maximalIdeal Y).restrictScalars Λ
+  apply LinearMap.restrict f.toLinearMap
+  aesop
+
+omit [IsLocalRing Λ] in
+@[simp]
+lemma map_aux_apply (x : maximalIdeal X) : (relativeCotangentSpace.map_aux f x).1 = f x := rfl
+
+omit [IsLocalRing Λ] in
+lemma denom_map1 : (maximalIdeal X) ≤ (maximalIdeal Y).comap f := by
+  intro x hx
+  simp_all
+
+omit [IsLocalRing Λ] in
+lemma denom_map1' : (maximalIdeal X) ^ 2  ≤ (maximalIdeal Y ^ 2).comap f := by
+  have := denom_map1 f
+  simp only [sq]
+  apply le_trans _ (Ideal.le_comap_mul _)
+  apply mul_le_mul this this <;> simp
+
+-- variable [IsLocalHom (algebraMap Λ X)] [IsLocalHom (algebraMap Λ Y)]
+
+omit [IsLocalRing X] [IsLocalRing Y] [IsLocalHom f] in
+lemma denom_map2 :
+    (maximalIdeal Λ).map (algebraMap Λ X) ≤ ((maximalIdeal Λ).map (algebraMap Λ Y)).comap f := by
+  intro x hx
+  have := Ideal.mem_map_of_mem f.toRingHom hx
+  rw [Ideal.map_map] at this
+  simp_all
+
+lemma denom_map : (denom_ideal Λ X) ≤ (denom_ideal Λ Y).comap f := by
+  dsimp [denom_ideal]
+  apply le_trans _ (Ideal.le_comap_sup _)
+  apply sup_le_sup
+  · exact denom_map1' f
+  · exact denom_map2 f
+
+def relativeCotangentSpace.map_aux' :
+    relativeCotangentSpace Λ X →ₗ[Λ] relativeCotangentSpace Λ Y := by
+  apply Submodule.mapQ ((denom Λ X).restrictScalars Λ) ((denom Λ Y).restrictScalars Λ)
+    (relativeCotangentSpace.map_aux f)
+  exact fun _ h ↦ (denom_map f) h
+
+def istorsion : Module.IsTorsionBySet Λ (relativeCotangentSpace Λ X) (maximalIdeal Λ) := by
+  rintro x ⟨r, hr⟩
+  induction' x using Submodule.Quotient.induction_on with x
+  obtain ⟨x, hx⟩ := x
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+  change r • x ∈ denom_ideal Λ X
+  apply Ideal.mem_sup_right
+  suffices r • x ∈ (maximalIdeal Λ) • (⊤ : Submodule Λ X) by
+    simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff, Ideal.smul_top_eq_map,
+      Submodule.restrictScalars_mem]
+  apply Submodule.smul_mem_smul hr
+  trivial
+
+instance : Module (ResidueField Λ) (relativeCotangentSpace Λ X) := istorsion.module
+
+def relativeCotangentSpace.map :
+    relativeCotangentSpace Λ X →ₗ[ResidueField Λ] relativeCotangentSpace Λ Y where
+  toFun := relativeCotangentSpace.map_aux' f
+  map_add' := by simp
+  map_smul' r x := by
+    induction' r using Submodule.Quotient.induction_on with r
+    simp [Module.IsTorsionBySet.mk_smul istorsion]
+
+@[simp]
+lemma map_apply (x : maximalIdeal X) {h} :
+    relativeCotangentSpace.map f (Submodule.Quotient.mk x) =
+    Submodule.Quotient.mk (Subtype.mk (f x) h) := rfl
+
+-- see it as a quotient of the cotangent maybe
+#check IsLocalRing.CotangentSpace
 
 end cotangentSpace
 
