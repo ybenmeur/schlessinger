@@ -211,3 +211,53 @@ def ofSelfIso (M : LocalAlg.{v} R) : LocalAlg.of R M ≅ M where
   inv := 𝟙 M
 
 end LocalAlg
+
+variable {X₁ X₂ : Type v}
+
+/-- Build an isomorphism in the category `LocalAlg R` from a `AlgEquiv` between `Algebra`s. -/
+@[simps]
+def AlgEquiv.toLocalAlgIso
+    {g₁ : CommRing X₁} {g₂ : CommRing X₂} {m₁ : Algebra R X₁} {m₂ : Algebra R X₂}
+    [IsLocalRing X₁] [IsLocalRing X₂] [IsLocalHom (algebraMap R X₁)] [IsLocalHom (algebraMap R X₂)]
+    (e : X₁ ≃ₐ[R] X₂) : LocalAlg.of R X₁ ≅ LocalAlg.of R X₂ where
+  hom := LocalAlg.ofHom (e : X₁ →ₐ[R] X₂)
+  inv := LocalAlg.ofHom (e.symm : X₂ →ₐ[R] X₁)
+
+namespace CategoryTheory.Iso
+
+/-- Build a `AlgEquiv` from an isomorphism in the category `LocalAlg R`. -/
+@[simps]
+def localAlgIsoToAlgEquiv {X Y : LocalAlg R} (i : X ≅ Y) : X ≃ₐ[R] Y where
+  __ := i.hom.hom
+  toFun := i.hom
+  invFun := i.inv
+  left_inv x := by simp
+  right_inv x := by simp
+
+end CategoryTheory.Iso
+
+/-- Algebra equivalences between `Algebra`s are the same as (isomorphic to) isomorphisms in
+`LocalAlg`. -/
+@[simps]
+def algEquivIsoLocalAlgIso [CommRing X₁] [CommRing X₂] [Algebra R X₁] [Algebra R X₂]
+    [IsLocalRing X₁] [IsLocalRing X₂]
+    [IsLocalHom (algebraMap R X₁)] [IsLocalHom (algebraMap R X₂)] :
+    (X₁ ≃ₐ[R] X₂) ≅ LocalAlg.of R X₁ ≅ LocalAlg.of R X₂ where
+  hom e := e.toLocalAlgIso
+  inv i := i.localAlgIsoToAlgEquiv
+
+instance LocalAlg.forget_reflects_isos : (forget (LocalAlg.{u} R)).ReflectsIsomorphisms where
+  reflects {X Y} f _ := by
+    let i := asIso ((forget (LocalAlg.{u} R)).map f)
+    let e : X ≃ₐ[R] Y := { f.hom, i.toEquiv with }
+    exact e.toLocalAlgIso.isIso_hom
+
+/-- Build an isomorphism in the category `LocalAlg R` from a bijective morphism. -/
+noncomputable def LocalAlg.Hom.iso_of_bijective
+    {X Y : LocalAlg R} (f : LocalAlg.Hom X Y) (h : Function.Bijective f.hom) : X ≅ Y :=
+  (AlgEquiv.ofBijective f.hom h).toLocalAlgIso
+
+@[simp]
+lemma LocalAlg.Hom.iso_of_bijective_hom
+    {X Y : LocalAlg R} (f : X ⟶ Y) (h : Function.Bijective f.hom) :
+  (f.iso_of_bijective h).hom = f := rfl
