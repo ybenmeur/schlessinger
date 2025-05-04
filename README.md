@@ -1,167 +1,199 @@
-# mathlib4
+# Lean 4 Project Template
 
-![GitHub CI](https://github.com/leanprover-community/mathlib4/workflows/continuous%20integration/badge.svg?branch=master)
-[![Bors enabled](https://bors.tech/images/badge_small.svg)](https://mathlib-bors-ca18eefec4cb.herokuapp.com/repositories/16)
-[![project chat](https://img.shields.io/badge/zulip-join_chat-brightgreen.svg)](https://leanprover.zulipchat.com)
-[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-ready--to--code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/leanprover-community/mathlib4)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightblue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![Zulip : Topic](https://img.shields.io/badge/Zulip-Topic-%237E57C2.svg?logo=zulip&logoColor=white)](https://leanprover.zulipchat.com/#narrow/channel/113488-general/topic/Tutorial.3A.20Getting.20Started.20with.20Blueprint-Driven.20Projects)
+[![YouTube : Tutorial](https://img.shields.io/badge/YouTube-Tutorial-%23FF0000.svg?logo=youtube&logoColor=white)](https://youtu.be/KyuyTsLgkMY)
 
-[Mathlib](https://leanprover-community.github.io) is a user maintained library for the [Lean theorem prover](https://leanprover.github.io).
-It contains both programming infrastructure and mathematics,
-as well as tactics that use the former and allow to develop the latter.
+This repository contains a template for blueprint-driven formalization projects in Lean 4.
 
-## Installation
+## Install Lean 4
 
-You can find detailed instructions to install Lean, mathlib, and supporting tools on [our website](https://leanprover-community.github.io/get_started.html).
-Alternatively, click on one of the buttons below to open a GitHub Codespace or a Gitpod workspace containing the project.
+Ensure that you have a functioning Lean 4 installation. If you do not, please follow
+the [Lean installation guide](https://leanprover-community.github.io/get_started.html).
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/leanprover-community/mathlib4)
+## Use this Template
 
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/leanprover-community/mathlib4)
+To create a new repository using this template, ensure you are on the correct repository page
+([LeanProject](https://github.com/pitmonticone/LeanProject)) and then follow these steps:
 
-## Using `mathlib4` as a dependency
+1. Click the **Use this template** button located at the top right of the repository page.
+2. Click the **Create a new repository** button.
+3. Select the account or organization where you want to create it, choose a name for the new
+repository, and click the **Create repository** button.
 
-Please refer to
-[https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency](https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency)
+## Clone this Repository
 
-## Experimenting
+To clone this repository to your local machine, please refer to the relevant section of the
+GitHub documentation [here](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository).
 
-Got everything installed? Why not start with the [tutorial project](https://leanprover-community.github.io/install/project.html)?
+## Customize this Template
 
-For more pointers, see [Learning Lean](https://leanprover-community.github.io/learn.html).
+To tailor this template to your specific project, follow these steps:
 
-## Documentation
+1. If you don't have a Python environment, you can install one by following the instructions in the
+[Python installation guide](https://www.python.org/downloads/).
+1. Verify your Python installation by running:
+    ```bash
+    python3 --version
+    ```
+1. Verify your Pip installation by running:
+    ```bash
+    pip3 --version
+    ```
+1. Ensure your terminal is in the project directory by running the following command:
+    ```bash
+    cd path/to/your/project
+    ```
+1.	Execute the customization script by running:
+    ```bash
+    scripts/customize_template.py NewProject
+    ```
+    where `NewProject` must be replaced by the name of your project.
 
-Besides the installation guides above and [Lean's general
-documentation](https://docs.lean-lang.org/lean4/doc/), the documentation
-of mathlib consists of:
+The script [`customize_template.py`](scripts/customize_template.py) will automatically rename the
+project folder and update the necessary files and configurations to match the new project name.
 
-- [The mathlib4 docs](https://leanprover-community.github.io/mathlib4_docs/index.html): documentation [generated
-  automatically](https://github.com/leanprover/doc-gen4) from the source `.lean` files.
-- A description of [currently covered theories](https://leanprover-community.github.io/theories.html),
-  as well as an [overview](https://leanprover-community.github.io/mathlib-overview.html) for mathematicians.
-- Some [extra Lean documentation](https://leanprover-community.github.io/learn.html) not specific to mathlib (see "Miscellaneous topics")
-- Documentation for people who would like to [contribute to mathlib](https://leanprover-community.github.io/contribute/index.html)
+## Configure GitHub Pages
 
-Much of the discussion surrounding mathlib occurs in a [Zulip chat
-room](https://leanprover.zulipchat.com/), and you are welcome to join, or read
-along without signing up.  Questions from users at all levels of expertise are
-welcome!  We also provide an [archive of the public
-discussions](https://leanprover-community.github.io/archive/), which is useful
-for quick reference.
+To set up GitHub Pages for your repository, follow these steps:
 
-## Contributing
+1. Go to the **Settings** tab of your repository.
+2. In the left sidebar, click on the **Pages** section.
+3. In the **Source** dropdown, select `GitHub Actions`.
 
-The complete documentation for contributing to ``mathlib`` is located
-[on the community guide contribute to mathlib](https://leanprover-community.github.io/contribute/index.html)
+## Repository Layout
 
-The process is different from other projects where one should not fork the repository.
-Instead write permission for non-master branches should be requested on [Zulip](https://leanprover.zulipchat.com)
-by introducing yourself, providing your GitHub handle and what contribution you are planning on doing.
-You may want to subscribe to the `mathlib4` stream
+The template repository is organized as follows (listing the main folders and files):
 
-* To obtain precompiled `olean` files, run `lake exe cache get`. (Skipping this step means the next step will be very slow.)
-* To build `mathlib4` run `lake build`.
-* To build and run all tests, run `lake test`.
-* You can use `lake build Mathlib.Import.Path` to build a particular file, e.g. `lake build Mathlib.Algebra.Group.Defs`.
-* If you added a new file, run the following command to update `Mathlib.lean`
+- [`.github`](.github) contains GitHub-specific configuration files and workflows.
+    - [`workflows`](.github/workflows) contains GitHub Actions workflow files.
+        - [`build-project.yml`](.github/workflows/build-project.yml) defines the workflow for building
+        the Lean project on pushes, pull requests, and manual triggers. This is a minimalistic build
+        workflow which is not necessary if you decide to generate a blueprint (see instructions below)
+        and can be manually disabled by clicking on the **Actions** tab, selecting **Build Project**
+        in the left sidebar, then clicking the horizontal triple dots (⋯) on the right,
+        and choosing **Disable workflow**.
+        - [`create-release.yml`](.github/workflows/create-release.yml): defines the workflow for creating a new Git tag and GitHub release when the `lean-toolchain` file is updated in the `main` branch. Ensure the following settings are configured under **Settings > Actions > General > Workflow permissions**: "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
+        - [`update.yml`](.github/workflows/update.yml) is the dependency
+        update workflow to be triggered manually by default. [It's not documented yet, but it will be soon.]
+    - [`dependabot.yml`](.github/dependabot.yml) is the configuration file to automate CI dependency updates.
+- [`.vscode`](.vscode) contains Visual Studio Code configuration files
+    - [`extensions.json`](.vscode/extensions.json) recommends VS Code extensions for the project.
+    - [`settings.json`](.vscode/settings.json) defines the project-specific settings for VS Code.
+- [`Project`](Project) should contain the Lean code files.
+    - [`Mathlib`](Project/Mathlib) should contain `.lean` files with declarations missing from the
+    current version of Mathlib.
+    - [`Example.lean`](Project/Example.lean) is a sample Lean file.
+- [`scripts`](scripts) contains scripts to update Mathlib ensuring that the latest version is
+fetched and integrated into the development environment.
+- [`.gitignore`](.gitignore) specifies files and folders to be ignored by Git.
+and environment.
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) should contain the code of conduct for the project.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) should provide the guidelines for contributing to the
+project.
+- [`lakefile.toml`](lakefile.toml) is the configuration file for the Lake build system used in
+Lean projects.
+- [`lean-toolchain`](lean-toolchain) specifies the Lean version and toolchain used for the project.
 
-  ```shell
-  lake exe mk_all
-  ```
+## Blueprint
 
-### Guidelines
+### 0. Selected Collaborative Projects
 
-Mathlib has the following guidelines and conventions that must be followed
+- [Fermat's Last Theorem for Exponent 3](https://pitmonticone.github.io/FLT3/) by Riccardo Brasca et al.
+- [Polynomial Freiman-Ruzsa Conjecture](https://github.com/teorth/pfr) by Terence Tao et al.
+- [Fermat's Last Theorem](https://imperialcollegelondon.github.io/FLT/) by Kevin Buzzard et al.
+- [Carleson Operators on Doubling Metric Measure Spaces](http://florisvandoorn.com/carleson/) by Floris van Doorn et al.
+- [Bonn Collaborative Formalization Seminar Series in Analysis](https://github.com/fpvandoorn/BonnAnalysis) by Floris van Doorn et al.
+- [Prime Number Theorem and More](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd) by Alex Kontorovich et al.
+- [Infinity Cosmos](https://github.com/emilyriehl/infinity-cosmos) by Emily Riehl et al.
+- [Analytic Number Theory Exponent Database](https://github.com/teorth/expdb) by Terence Tao et al.
+- [Groupoid Model of Homotopy Type Theory](https://github.com/sinhp/GroupoidModelofHoTTinLean4) by Sina Hazratpour et al.
+- [Equational Theories](https://github.com/teorth/equational_theories) by Terence Tao et al.
 
- - The [style guide](https://leanprover-community.github.io/contribute/style.html)
- - A guide on the [naming convention](https://leanprover-community.github.io/contribute/naming.html)
- - The [documentation style](https://leanprover-community.github.io/contribute/doc.html)
+For more examples of completed and ongoing Lean projects and libraries, please
+see the [Lean Reservoir](https://reservoir.lean-lang.org).
 
-### Downloading cached build files
+### 1. Install Dependencies
 
-You can run `lake exe cache get` to download cached build files that are computed by `mathlib4`'s automated workflow.
+To install the necessary dependencies, follow the instructions in the
+[PyGraphViz installation guide](https://pygraphviz.github.io/documentation/stable/install.html).
 
-If something goes mysteriously wrong,
-you can try one of `lake clean` or `rm -rf .lake` before trying `lake exe cache get` again.
-In some circumstances you might try `lake exe cache get!`
-which re-downloads cached build files even if they are available locally.
+### 2. Install LeanBlueprint Package
 
-Call `lake exe cache` to see its help menu.
+Assuming you have a properly configured Python environment, install LeanBlueprint by running:
 
-### Building HTML documentation
-
-The [mathlib4_docs repository](https://github.com/leanprover-community/mathlib4_docs)
-is responsible for generating and publishing the
-[mathlib4 docs](https://leanprover-community.github.io/mathlib4_docs/index.html).
-
-That repo can be used to build the docs locally:
-```shell
-git clone https://github.com/leanprover-community/mathlib4_docs.git
-cd mathlib4_docs
-cp ../mathlib4/lean-toolchain .
-lake exe cache get
-lake build Mathlib:docs
+```bash
+pip install leanblueprint
 ```
-The last step may take a while (>20 minutes).
-The HTML files can then be found in `.lake/build/doc`.
 
-## Transitioning from Lean 3
+If you have an existing installation of LeanBlueprint, you can upgrade to the latest version by
+running:
 
-For users familiar with Lean 3 who want to get up to speed in Lean 4 and migrate their existing
-Lean 3 code we have:
+```bash
+pip install -U leanblueprint
+```
 
-- A [survival guide](https://github.com/leanprover-community/mathlib4/wiki/Lean-4-survival-guide-for-Lean-3-users)
-  for Lean 3 users
-- [Instructions to run `mathport`](https://github.com/leanprover-community/mathport#running-on-a-project-other-than-mathlib)
-  on a project other than mathlib. `mathport` is the tool the community used to port the entirety
-  of `mathlib` from Lean 3 to Lean 4.
+### 3. Configure Blueprint
 
-### Dependencies
+To set up the blueprint for your project, run:
 
-If you are a mathlib contributor and want to update dependencies, use `lake update`,
-or `lake update batteries aesop` (or similar) to update a subset of the dependencies.
-This will update the `lake-manifest.json` file correctly.
-You will need to make a PR after committing the changes to this file.
+```bash
+leanblueprint new
+```
 
-Please do not run `lake update -Kdoc=on` as previously advised, as the documentation related
-dependencies should only be included when CI is building documentation.
+Then, follow the prompts and answer the questions as you like, except for a few specific
+questions which should be answered as indicated below to ensure compatibility with this template.
 
-## Maintainers:
+Respond affirmatively with `y` to the following prompt:
 
-For a list containing more detailed information, see https://leanprover-community.github.io/teams/maintainers.html
+```console
+Proceed with blueprint creation? [y/n]
+```
 
-* Anne Baanen (@Vierkantor): algebra, number theory, tactics
-* Matthew Robert Ballard (@mattrobball): algebra, algebraic geometry, category theory, performance
-* Riccardo Brasca (@riccardobrasca): algebra, number theory, algebraic geometry, category theory
-* Kevin Buzzard (@kbuzzard): algebra, number theory, algebraic geometry, category theory
-* Mario Carneiro (@digama0): lean formalization, tactics, type theory, proof engineering
-* Bryan Gin-ge Chen (@bryangingechen): documentation, infrastructure
-* Johan Commelin (@jcommelin): algebra, number theory, category theory, algebraic geometry
-* Anatole Dedecker (@ADedecker): topology, functional analysis, calculus
-* Rémy Degenne (@RemyDegenne): probability, measure theory, analysis
-* Floris van Doorn (@fpvandoorn): measure theory, model theory, tactics
-* Frédéric Dupuis (@dupuisf): linear algebra, functional analysis
-* Sébastien Gouëzel (@sgouezel): topology, calculus, geometry, analysis, measure theory
-* Markus Himmel (@TwoFX): category theory
-* Yury G. Kudryashov (@urkud): analysis, topology, measure theory
-* Robert Y. Lewis (@robertylewis): tactics, documentation
-* Jireh Loreaux (@j-loreaux): analysis, topology, operator algebras
-* Heather Macbeth (@hrmacbeth): geometry, analysis
-* Patrick Massot (@patrickmassot): documentation, topology, geometry
-* Bhavik Mehta (@b-mehta): category theory, combinatorics
-* Kyle Miller (@kmill): combinatorics, tactics, metaprogramming
-* Kim Morrison (@kim-em): category theory, tactics
-* Oliver Nash (@ocfnash): algebra, geometry, topology
-* Joël Riou (@joelriou): category theory, homology, algebraic geometry
-* Damiano Testa (@adomani): algebra, algebraic geometry, number theory, tactics
-* Adam Topaz (@adamtopaz): algebra, category theory, algebraic geometry
-* Eric Wieser (@eric-wieser): algebra, infrastructure
+Respond affirmatively with `y` to the following prompt:
 
-## Past maintainers:
+```console
+Modify lakefile and lake-manifest to allow checking declarations exist? [y/n] (y)
+```
 
-* Jeremy Avigad (@avigad): analysis
-* Reid Barton (@rwbarton): category theory, topology
-* Gabriel Ebner (@gebner): tactics, infrastructure, core, formal languages
-* Johannes Hölzl (@johoelzl): measure theory, topology
-* Simon Hudon (@cipher1024): tactics
-* Chris Hughes (@ChrisHughes24): algebra
+Respond affirmatively with `y` to the following prompt:
+
+```console
+Modify lakefile and lake-manifest to allow building the documentation? [y/n] (y):
+```
+
+If you want to generate a Jekyll-based home page for the project, respond
+affirmatively with `y` to the following prompt:
+
+```console
+Do you want to create a home page for the project, with links to the blueprint, the API documentation and the repository? [y/n]:
+```
+
+Respond affirmatively with `y` to the following prompt:
+
+```console
+Configure continuous integration to compile blueprint? [y/n] (y):
+```
+
+For more details about the LeanBlueprint package and its commands, please refer to its
+[documentation](https://github.com/PatrickMassot/leanblueprint/tree/master#starting-a-blueprint).
+
+After configuring the blueprint, please wait for the GitHub Action workflow to finish.
+You can keep track of the progress in the **Actions** tab of your repository.
+
+## Selected Projects Using this Template
+
+If you have used this template to create your own Lean project and would like to share it with the community, please consider opening a [PR](https://github.com/pitmonticone/LeanProject/pulls) to add your project to this list:
+
+- [Infinity Cosmos](https://github.com/emilyriehl/infinity-cosmos) by Emily Riehl et al.
+- [Analytic Number Theory Exponent Database](https://github.com/teorth/expdb) by Terence Tao et al.
+- [Equational Theories](https://github.com/teorth/equational_theories) by Terence Tao et al.
+- [Groupoid Model of Homotopy Type Theory](https://github.com/sinhp/GroupoidModelofHoTTinLean4) by Sina Hazratpour et al.
+- [Soundness of FRI](https://github.com/BoltonBailey/FRISoundness) by Bolton Bailey et al.
+- [Weil's Converse Theorem](https://github.com/CBirkbeck/WeilConverse) by Chris Birkbeck et al.
+- [Proofs from THE BOOK](https://github.com/mo271/FormalBook) by Moritz Firsching et al.
+- [Automata Theory](https://github.com/shetzl/autth) by Stefan Hetzl et al.
+- [Dirichlet Nonvanishing](https://github.com/CBirkbeck/DirichletNonvanishing) by Chris Birkbeck et al.
+- [Seymour's Decomposition Theorem](https://github.com/Ivan-Sergeyev/seymour) by Ivan Sergeyev et al.
+- [Spectral Theorem](https://github.com/oliver-butterley/SpectralThm) by Oliver Butterley and Yoh Tanimoto.
+- [NeuralNetworks](https://github.com/or4nge19/NeuralNetworks) by Matteo Cipollina.

@@ -1,0 +1,81 @@
+import Schlessinger.IsResidueAlgebra
+import Schlessinger.Categories.LocalAlg
+import Schlessinger.Categories.Lemma
+import Mathlib.RingTheory.Artinian.Module
+
+import Schlessinger.Mathlib.RingTheory.Length
+import Mathlib.RingTheory.HopkinsLevitzki
+
+set_option linter.style.header false
+-- set_option profiler true
+
+/-! The category of Artinian local `Λ`-algebras with surjective algebra map
+from `Λ` to the residue field. -/
+
+universe u v
+
+open CategoryTheory IsLocalRing Deformation Limits
+
+variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ] [IsLocalRing Λ]
+variable (A : LocalAlg Λ)
+variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X] [IsLocalHom (algebraMap Λ X)]
+
+variable (Λ) in
+class isArtinResAlg : Prop extends IsArtinianRing X, IsResidueAlgebra Λ X
+
+---- could be bad
+-- instance (priority := low) [IsArtinianRing X] [IsResidueAlgebra Λ X] : isArtinResAlg Λ X := ⟨⟩
+
+/-- `isArtinResAlg` for elements of the category `LocalAlg` -/
+def isArtinResAlg' : Prop := isArtinResAlg Λ A
+
+variable (Λ) in
+/-- The fullsubcategory of `LocalAlg` for the property `isArtinResAlg'`,
+i.e the category of local Artinian `Λ`-algebras with same residue field as `Λ`. -/
+abbrev ArtinResAlg := CategoryTheory.ObjectProperty.FullSubcategory (isArtinResAlg' (Λ := Λ))
+
+variable (Λ) in
+def ArtinResAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResAlg Λ := by tauto
+
+variable (Λ) in
+def ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] : ArtinResAlg Λ := .of' Λ (.of Λ X)
+
+variable (B : ArtinResAlg Λ)
+
+instance : CoeSort (ArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
+
+instance : isArtinResAlg Λ B := B.property
+
+omit [IsLocalHom (algebraMap Λ X)] in
+lemma isArtinianNoethrianModule [isArtinResAlg Λ X] [IsLocalRing Λ] :
+    IsNoetherian Λ X ∧ IsArtinian Λ X := by
+  rw [← isFiniteLength_iff_isNoetherian_isArtinian, ← Module.length_ne_top_iff,
+    ← length_eq Λ X, Module.length_ne_top_iff, ← isArtinianRing_iff_isFiniteLength]
+  infer_instance
+
+instance [isArtinResAlg Λ X] [IsLocalRing Λ] : IsArtinian Λ X :=
+  (isArtinianNoethrianModule X).2
+
+instance [isArtinResAlg Λ X] [IsLocalRing Λ] : IsNoetherian Λ X :=
+  (isArtinianNoethrianModule X).1
+
+lemma coe_of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : (ArtinResAlg.of' Λ A) = A := rfl
+
+lemma carrier_obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] : (ArtinResAlg.of Λ X : Type v) = X := rfl
+
+lemma obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] :
+    (ArtinResAlg.of Λ X).obj = LocalAlg.of Λ X := rfl
+
+@[simp]
+lemma concreteHom {A B : ArtinResAlg Λ} (f : A ⟶ B) :
+    (ConcreteCategory.hom f).hom' = f.hom := rfl
+
+@[simp]
+lemma homComp  {A B C : ArtinResAlg Λ} (f : A ⟶ B) (g : B ⟶ C):
+  (f ≫ g).hom = g.hom.comp f.hom := rfl
