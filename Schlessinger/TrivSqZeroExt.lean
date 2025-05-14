@@ -1,5 +1,6 @@
 import Mathlib.Algebra.DualNumber
 import Schlessinger.Categories.LocalAlg
+import Schlessinger.Categories.Lemma
 import Mathlib.RingTheory.Derivation.Basic
 import Schlessinger.IsResidueAlgebra
 
@@ -45,9 +46,65 @@ instance : IsResidueAlgebra Λ (tsze X M) where
 
 def LocalAlg.TrivSqZeroExt : LocalAlg Λ := .of Λ (tsze (ResidueField Λ) M)
 
-variable (Y : Type v) [CommRing Y] [Algebra Λ Y] [IsLocalRing Y] [IsResidueAlgebra Λ Y]
+-- variable (Y : Type v) [CommRing Y] [Algebra Λ Y] [IsLocalRing Y] [IsResidueAlgebra Λ Y]
 
+@[simps]
+def deriv_equiv_hom_keps_fun (f : Derivation Λ X (ResidueField X)) :
+    LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X)) where
+  hom' := {
+    toFun x := (inl (residue X x)) + (inr (f x))
+    map_one' := by aesop
+    map_mul' := by
+      intro x y
+      simp only [map_mul, inl_mul, Derivation.leibniz, inr_eq_smul_eps, add_mul, mul_add, add_smul]
+      abel_nf
+      congr 1
+      rw [smul_mul_smul, eps_mul_eps, smul_zero, add_zero, add_comm]
+      congr 1
+      all_goals
+        ext
+        · simp
+        · simp
+          simp [Algebra.smul_def]
+          apply mul_comm
+    map_zero' := by aesop
+    map_add' := by aesop
+    commutes' := by aesop
+  }
+  isLocalHom := {
+    map_nonunit := by intros; simp_all [isUnit_iff_isUnit_fst]
+  }
+
+omit [IsLocalRing Λ] in
+@[simp]
+lemma hom_fst_eq_algmap (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) (x : X) : (f.hom' x).fst = (algebraMap X (ResidueField X)) x := by
+  obtain ⟨x1, x2, hx2, _, _⟩ := decomposition Λ x
+  simp
+  simp at hx2
+  rw [(residue_eq_zero_iff _).mpr hx2]
+  rw [← isUnit_map_iff f.hom', isUnit_iff_isUnit_fst, isUnit_iff_ne_zero, not_not] at hx2
+  rw [hx2]
+  simp only [add_zero]
+  rfl
+
+@[simps!]
+def deriv_equiv_hom_keps_inv (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) :
+    Derivation Λ X (ResidueField X) where
+  __ := ((sndHom _ _).restrictScalars Λ).comp f.hom'.toLinearMap
+  map_one_eq_zero' := by simp
+  leibniz' a b := by
+    simp
+    rw [Algebra.smul_def]
+    rw [Algebra.smul_def]
+    rw [mul_comm (algebraMap X (ResidueField X) b)]
+    simp
+
+@[simps]
 def deriv_equiv_hom_keps :
-    Derivation Λ X (ResidueField X) ≃ LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X)) := sorry
+    Derivation Λ X (ResidueField X) ≃ LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X)) where
+      toFun := deriv_equiv_hom_keps_fun Λ X
+      invFun := deriv_equiv_hom_keps_inv Λ X
+      left_inv _ := by ext; simp
+      right_inv _ := by ext <;> simp
 
 -- variable [Module.Finite Λ M] -- maybe (ResidueField Λ) ? its the same anyway...

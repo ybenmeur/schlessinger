@@ -81,29 +81,53 @@ instance : Category (LocalAlg.{v} R) where
 
 variable (R) in
 @[ext]
-structure LocalAlgHom (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    [IsLocalRing A] [IsLocalHom (algebraMap R A)]
-    [IsLocalRing B] [IsLocalHom (algebraMap R B)] where
+structure LocalAlgHom (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] where
   hom' : A →ₐ[R] B
   [isLocalHom : IsLocalHom hom']
 
 attribute [instance] LocalAlgHom.isLocalHom
--- TODO: maybe prove AlgHomClass
+
+def LocalAlgHom.comp {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
+    [Algebra R B] [Algebra R C] (g : LocalAlgHom R B C) (f : LocalAlgHom R A B) :
+    LocalAlgHom R A C := ⟨g.hom'.comp f.hom'⟩
+
+@[simp]
+lemma LocalAlgHom.comp_hom' {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
+    [Algebra R B] [Algebra R C] (f : LocalAlgHom R A B) (g : LocalAlgHom R B C) :
+    (g.comp f).hom' = g.hom'.comp f.hom' := rfl
+
 instance (A B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    [IsLocalRing A] [IsLocalHom (algebraMap R A)]
-    [IsLocalRing B] [IsLocalHom (algebraMap R B)] : FunLike (LocalAlgHom R A B) A B where
+    [IsLocalRing A] [IsLocalRing B] : FunLike (LocalAlgHom R A B) A B where
   coe f := f.hom'
-  coe_injective' := by
-    intro a b c
-    simp only [DFunLike.coe_fn_eq] at c
-    exact LocalAlgHom.ext c
+  coe_injective' _ _ h := LocalAlgHom.ext (DFunLike.coe_injective h)
+
+-- not sure about this... it immediately broke things so probably bad
+-- @[simp]
+lemma LocalAlgHom.apply_eq_hom'_apply {A B : Type*} [CommRing A] [CommRing B] [Algebra R A]
+    [Algebra R B] [IsLocalRing A] [IsLocalRing B] (f : LocalAlgHom R A B) (x : A) :
+    f x = f.hom' x := rfl
+
+instance : AlgHomClass (LocalAlgHom R A B) R A B where
+  map_mul f := f.hom'.map_mul
+  map_one f := f.hom'.map_one
+  map_add f := f.hom'.map_add
+  map_zero f := f.hom'.map_zero
+  commutes f := f.hom'.commutes
 
 instance : ConcreteCategory (LocalAlg.{v} R) (LocalAlgHom R · ·) where
   hom f := ⟨f.hom'⟩
   ofHom f := Hom.mk f.hom'
 
-/-- Turn a morphism in `LocalAlg` back into an `AlgHom`. -/
+/-- Turn a morphism in `LocalAlg` back into an `LocalAlgHom`. -/
 abbrev Hom.hom {A B : LocalAlg.{v} R} (f : Hom A B) := f.hom'
+
+@[simp]
+lemma concretecategory_hom (A B : LocalAlg.{v} R) (f : A ⟶ B) :
+    ConcreteCategory.hom f = f.hom := rfl
+
+@[simp]
+lemma concretecategory_hom_coe (A B : LocalAlg.{v} R) (f : A ⟶ B) :
+    ConcreteCategory.hom f = (f.hom : A → B) := rfl
 
 /-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
 abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
@@ -111,6 +135,7 @@ abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B
     [IsLocalRing B] [IsLocalHom (algebraMap R B)] (f : A →ₐ[R] B) [IsLocalHom f] :
     of R A ⟶ of R B := ⟨f⟩
 
+-- could remove this
 /-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
 abbrev ofHom' {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [IsLocalRing A] [IsLocalHom (algebraMap R A)]
@@ -145,6 +170,9 @@ lemma id_apply (A : LocalAlg.{v} R) (a : A) : (𝟙 A : A ⟶ A) a = a := by sim
 /- Provided for rewriting. -/
 lemma comp_apply (f : A ⟶ B) (g : B ⟶ C) (a : A) : (f ≫ g) a = g (f a) := by simp
 
+/- Provided for rewriting. -/
+lemma hom_comp_apply (f : A ⟶ B) (g : B ⟶ C) (a : A) : (f ≫ g).hom a = g.hom (f.hom a) := by simp
+
 @[ext] lemma hom_ext {f g : A ⟶ B} (hf : f.hom = g.hom) : f = g := Hom.ext hf
 
 @[simp]
@@ -172,9 +200,11 @@ lemma ofHom_apply {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
     [Algebra R Y] [IsLocalRing Y] [IsLocalHom (algebraMap R Y)]
     (f : X →ₐ[R] Y) [IsLocalHom f] (x : X) : ofHom f x = f x := rfl
 
-lemma inv_hom_apply (e : A ≅ B) (x : A) : e.inv (e.hom x) = x := by simp [← comp_apply]
+@[simp]
+lemma inv_hom_apply (e : A ≅ B) (x : A) : e.inv.hom (e.hom.hom x) = x := by simp [← hom_comp_apply]
 
-lemma hom_inv_apply (e : A ≅ B) (x : B) : e.hom (e.inv x) = x := by simp [← comp_apply]
+@[simp]
+lemma hom_inv_apply (e : A ≅ B) (x : B) : e.hom.hom (e.inv.hom x) = x := by simp [← hom_comp_apply]
 
 instance [IsLocalRing R] : Inhabited (LocalAlg R) := ⟨of R R⟩
 

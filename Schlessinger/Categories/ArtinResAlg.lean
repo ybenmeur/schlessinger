@@ -77,5 +77,5 @@ lemma concreteHom {A B : ArtinResAlg Λ} (f : A ⟶ B) :
     (ConcreteCategory.hom f).hom' = f.hom := rfl
 
 @[simp]
-lemma homComp  {A B C : ArtinResAlg Λ} (f : A ⟶ B) (g : B ⟶ C):
+lemma homComp {A B C : ArtinResAlg Λ} (f : A ⟶ B) (g : B ⟶ C):
   (f ≫ g).hom = g.hom.comp f.hom := rfl

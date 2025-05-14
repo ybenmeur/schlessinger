@@ -31,6 +31,7 @@ lemma Module.bijective_of_eq_finite_length_of_surjective (h : Module.length R P 
 
 variable (R S M : Type*) [Ring R] [AddCommGroup M] [Module R M]
 variable [Ring S] [SMul R S] [Module S M] [IsScalarTower R S M]
+-- this might be bad because usually i think its S R M instead...
 
 @[simp]
 lemma Module.length_quot_restrictScalars (N : Submodule S M) :

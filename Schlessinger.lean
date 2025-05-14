@@ -4,11 +4,12 @@ import Schlessinger.Categories.Lemma
 import Schlessinger.Categories.LocalAlg
 import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.Prolimit
+import Schlessinger.Categories.Terminal
 import Schlessinger.Defs
 import Schlessinger.InverseLimit
 import Schlessinger.IsResidueAlgebra
+import Schlessinger.Lemmas.IsEssential
 import Schlessinger.Lemmas.Lemma11
-import Schlessinger.Lemmas.Lemma14
 import Schlessinger.Lemmas.SmallExtensions
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Algebra
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic

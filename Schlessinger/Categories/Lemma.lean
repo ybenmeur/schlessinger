@@ -104,12 +104,20 @@ lemma decomposition [IsResidueAlgebra Λ A] (a : A) : ∃ a₁ : Λ,
     exact sub_self ((algebraMap Λ (ResidueField A)) x)
   · abel
 
-variable {Λ} {A} {B : Type v} [CommRing B] [Algebra Λ B] [IsLocalRing B]
-  (f : A →ₐ[Λ] B)
-
 lemma isNilpotent_maximalIdeal [IsArtinianRing A] : IsNilpotent (maximalIdeal A) := by
   rw [← jacobson_eq_maximalIdeal ⊥ top_ne_bot.symm]
   apply IsArtinianRing.isNilpotent_jacobson_bot
+
+variable {Λ} {A} {B : Type v} [CommRing B] [Algebra Λ B] [IsLocalRing B]
+  (f : A →ₐ[Λ] B)
+
+lemma isNilpotent_mem_maximalIdeal [IsArtinianRing A] {x : A} (h : x ∈ maximalIdeal A) :
+    IsNilpotent x := by
+  obtain ⟨n, hn⟩ := isNilpotent_maximalIdeal A
+  use n
+  suffices x ^ n ∈ maximalIdeal A ^ n by
+    rwa [hn] at this
+  apply pow_mem_pow _ h
 
 -- because `𝔪 A` is the nilpotent elements
 instance [IsArtinianRing A] : IsLocalHom f := by

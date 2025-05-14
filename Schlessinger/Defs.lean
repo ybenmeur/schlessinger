@@ -14,17 +14,6 @@ open CategoryTheory IsLocalRing Deformation Function Limits
 
 variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ]
 
-section surjectionprops
-
-open RingHom Submodule Module
-
-variable {A B : ArtinResAlg Λ} (p : B ⟶ A) (h : Surjective p)
-
-def IsEssential : Prop :=
-  ∀ (C : ArtinResAlg Λ) (q : C ⟶ B), Surjective (q ≫ p) → Surjective q
-
-end surjectionprops
-
 /-- functor sending `ArtinResidueAlg Λ` to `Hom(R, A)` -/
 def hR (R : ProArtinResAlg Λ) : ArtinResAlg Λ ⥤ Type _ :=
   inclusionFunctor ⋙ CategoryTheory.Prod.sectR (Opposite.op R) _ ⋙ CategoryTheory.Functor.hom _
@@ -38,18 +27,62 @@ structure Couple.Hom (A B : Couple F) where
    hom : A.1 ⟶ B.1
    comp : F.map hom A.2 = B.2
 
+abbrev inverselimitdiag := ℕᵒᵖ
+
+@[simps]
+noncomputable def shape (A : ProArtinResAlg Λ) : Functor inverselimitdiag (ArtinResAlg Λ) where
+  obj n := quotient_in_C Λ A n.unop
+  map f := transitionmap_in_C Λ A (le_of_op_hom f)
+  map_id := by
+    intro x
+    ext
+    simp [AdicCompletion.transitionMapₐ]
+    rfl
+  map_comp f g := (transitionmap_in_C_comp (Λ:=Λ) A (le_of_op_hom g) (le_of_op_hom f)).symm
+
+/-- object part of the extension of a functor `F` by taking the projective limit of `(F A/m^n)` -/
+@[simp]
+def CategoryTheory.Functor.completion_obj' (A : ProArtinResAlg Λ) : Type u :=
+  limit ((shape A) ⋙ F)
+
+@[simps]
+def prolimit_map_nattrans {A B : ProArtinResAlg Λ} (f : A ⟶ B) : shape A ⟶ shape B where
+  app n := prolimit_map_in_C f.hom n.unop
+  naturality _ _ l := (prolimit_map_in_C_commute f.hom (le_of_op_hom l)).symm
+
+@[simp]
+lemma prolimit_map_nattrans_id {A : ProArtinResAlg Λ} : (prolimit_map_nattrans (𝟙 A)) = 𝟙 (shape A) := by
+  ext n x
+  induction x using Submodule.Quotient.induction_on
+  rfl
+
+@[simp]
+lemma prolimit_map_nattrans_comp {A B C : ProArtinResAlg Λ} (f : A ⟶ B) (g : B ⟶ C) :
+    (prolimit_map_nattrans (f ≫ g)) = (prolimit_map_nattrans f) ≫ (prolimit_map_nattrans g) := by
+  ext n x
+  induction x using Submodule.Quotient.induction_on
+  rfl
+
+/-- map part of the extension of a functor `F` by taking the projective limit of `(F A/m^n)` -/
+@[simp]
+noncomputable def CategoryTheory.Functor.completion_map' {A B : ProArtinResAlg Λ} (f : A ⟶ B) :
+    F.completion_obj' A ⟶ F.completion_obj' B :=
+  limMap (whiskerRight (prolimit_map_nattrans f) F)
+
 /-- extend a functor `F` by taking the projective limit of `(F A/m^n)` -/
-def CategoryTheory.Functor.completion : ProArtinResAlg Λ ⥤ Type u :=
-  let a := F
-  sorry
+@[simps]
+noncomputable def CategoryTheory.Functor.completion : ProArtinResAlg Λ ⥤ Type u where
+  obj := F.completion_obj'
+  map := F.completion_map'
+  map_id _ := by apply limit.hom_ext; aesop
+  map_comp _ _ := by apply limit.hom_ext; aesop
 
 /-- a procouple is a pair `(A, a)` with `a : Fhat A` (the projective limit of `(F A/m^n)`) -/
 abbrev Procouple := Σ R, F.completion.obj R
 
--- TODO : define this
 structure Procouple.Hom (A B : Procouple F) where
    hom : A.1 ⟶ B.1
-  --  comp : F.map hom A.2 = B.2
+   comp : F.completion.map hom A.2 = B.2
 
 /-- TODO : canonical isomorphism from Fhat to natural transformation `hR → F` -/
 def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) : (hR R) ⟶ F where
@@ -92,7 +125,8 @@ the residue field `k` of `Λ` (i.e. `ε² = 0`).
 If `F = h_R`, then it is `Hom(R, k[ε])`, which is the usual tangent space of `R`. -/
 def tangentSpaceF := F.obj dualNumber_in_C
 
-
+/-! a *hull* is a procouple inducting a smooth natural transformation, which is an isomorphism
+of tangent spaces. -/
 structure Hull where
   x : Procouple F
   prop : IsSmooth _ _ (nattrans_of F x.2) ∧

@@ -103,6 +103,9 @@ def istorsion : Module.IsTorsionBySet Λ (relativeCotangentSpace Λ X) (maximalI
 
 instance : Module (ResidueField Λ) (relativeCotangentSpace Λ X) := istorsion.module
 
+instance : IsScalarTower Λ (ResidueField Λ) (relativeCotangentSpace Λ X) :=
+  Module.IsTorsionBySet.isScalarTower istorsion
+
 def istorsion' : Module.IsTorsionBySet X (relativeCotangentSpace Λ X) (maximalIdeal X) := by
   rintro x ⟨r, hr⟩
   induction' x using Submodule.Quotient.induction_on with x
@@ -114,6 +117,9 @@ def istorsion' : Module.IsTorsionBySet X (relativeCotangentSpace Λ X) (maximalI
   apply Ideal.mul_mem_mul hr hx
 
 instance : Module (ResidueField X) (relativeCotangentSpace Λ X) := istorsion'.module
+
+instance : IsScalarTower Λ (ResidueField X) (relativeCotangentSpace Λ X) :=
+  Module.IsTorsionBySet.isScalarTower istorsion'
 
 instance [IsLocalHom (algebraMap Λ X)] :
     IsScalarTower (ResidueField Λ) (ResidueField X) (relativeCotangentSpace Λ X) where
@@ -136,9 +142,9 @@ def map_relCotan :
 
 -- `h` can be replaced by `comap_maximalIdeal f x.2`
 @[simp]
-lemma map_relCotan_apply (x : maximalIdeal X) {h} :
+lemma map_relCotan_apply (x : maximalIdeal X) :
     map_relCotan f (Submodule.Quotient.mk x) =
-    Submodule.Quotient.mk (Subtype.mk (f x) h) := rfl
+    Submodule.Quotient.mk (Subtype.mk (f x) (comap_maximalIdeal f x.2)) := rfl
 
 @[simp]
 lemma map_relCotan_comp :
