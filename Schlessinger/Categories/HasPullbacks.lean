@@ -15,13 +15,13 @@ variable {Y : Type v} [CommRing Y] [Algebra Λ Y]
 variable {Z : Type v} [CommRing Z] [Algebra Λ Z]
 variable (f : X →ₐ[Λ] Z) (g : Y →ₐ[Λ] Z)
 
+@[simps]
 def pullbackSubalgebra : Subalgebra Λ (Prod X Y) where
   carrier := {(x, y) : X × Y | f x = g y}
   mul_mem' := by aesop
   add_mem' := by aesop
   algebraMap_mem' := by aesop
 
--- @[simp]
 lemma pullbackprop (x : pullbackSubalgebra f g) : f x.1.1 = g x.1.2 := x.2
 
 @[simps!]
@@ -101,59 +101,56 @@ instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
   exact isArtinian_prod
 
 ----- why slow
-@[simp]
+@[simps!]
 def pullbackinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : ArtinResAlg Λ :=
-  @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.hom g.hom) _ _ _ _
-    (instIsArtinianPullback f.hom g.hom) _
+  @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.toAlgHom g.toAlgHom) _ _ _ _
+    (instIsArtinianPullback f.toAlgHom g.toAlgHom) _
 
-@[simp]
 def fstinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ X :=
-  LocalAlg.ofHom' (pullbackSubalgebra_fst f.hom g.hom) (isLocalHom_fst f.hom g.hom)
+  LocalAlg.ofHom' (pullbackSubalgebra_fst f.toAlgHom g.toAlgHom) (isLocalHom_fst f.toAlgHom g.toAlgHom)
 
-@[simp]
 def sndinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ Y :=
-  LocalAlg.ofHom' (pullbackSubalgebra_snd f.hom g.hom) (isLocalHom_snd f.hom g.hom)
+  LocalAlg.ofHom' (pullbackSubalgebra_snd f.toAlgHom g.toAlgHom) (isLocalHom_snd f.toAlgHom g.toAlgHom)
 
-def pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
-    PullbackCone f g := by
-  apply PullbackCone.mk (fstinC f g) (sndinC f g)
-  simp_all only [pullbackinC, fstinC, sndinC]
+def pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : PullbackCone f g :=
+  PullbackCone.mk (fstinC f g) (sndinC f g) <| by
   apply LocalAlg.hom_ext
   ext
   apply pullbackprop
 
+@[simps!]
+def lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g) :
+    s.pt →ₐ[Λ] (pullbackSubalgebra f.toAlgHom g.toAlgHom) :=
+  ((PullbackCone.fst s).toAlgHom.prod (PullbackCone.snd s).toAlgHom).codRestrict _ <| by
+    intro x
+    have := PullbackCone.condition s
+    apply_fun (LocalAlg.Hom.toAlgHom · x) at this
+    exact this
+
+instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (s : PullbackCone f g) :
+    IsLocalHom (lift_alghom s) where
+  map_nonunit a ha := by simpa only [isUnit_map_iff] using ha
+
+-- this is so slow....
+-- set_option profiler true
+def isLimit_pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    IsLimit (pullbackConeinC f g) :=
+  PullbackCone.IsLimit.mk _ (LocalAlg.ofHom <| lift_alghom ·) (by rfl_cat) (by rfl_cat) <| by
+  intro s m h1 h2
+  ext x
+  apply_fun (LocalAlg.Hom.toAlgHom · x) at h1 h2
+  simp at h1 h2
+  simp [carrier_obj_of]
+  ext
+  · simp [← h1]
+    rfl
+  · simp [← h2]
+    rfl
 
 instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g := by
   refine HasLimit.mk ?_
   refine { cone := (pullbackConeinC f g), isLimit := ?_ }
-  refine PullbackCone.IsLimit.mk ?lift ?a ?b ?c ?d
-  · intro s
-    set h : s.pt →ₐ[Λ] (pullbackSubalgebra f.hom g.hom) :=
-      ((PullbackCone.fst s).hom.prod (PullbackCone.snd s).hom).codRestrict _ (
-        by
-          intro x
-          change _ = _
-          have := PullbackCone.condition s
-          apply_fun (LocalAlg.Hom.hom · x) at this
-          exact this
-      )
-    have : IsLocalHom h := {
-      map_nonunit := by
-        intro a ha
-        simp_all only [isunit_iff_fst_pullback, AlgHom.coe_codRestrict, AlgHom.prod_apply,
-          isUnit_map_iff, h]
-    }
-    exact LocalAlg.ofHom h
-  · rfl_cat
-  · rfl_cat
-  · intro s m h1 h2
-    ext x
-    apply_fun (LocalAlg.Hom.hom · x) at h1 h2
-    rw [CategoryTheory.ObjectProperty.FullSubcategory.comp_def, LocalAlg.hom_comp] at h1 h2
-    simp_all only [pullbackinC, fstinC, LocalAlg.hom_ofHom, AlgHom.coe_comp, Function.comp_apply,
-      sndinC, concreteHom, carrier_obj_of]
-    ext <;> simp_all only [pullbackSubalgebra_fst_apply, pullbackSubalgebra_snd_apply,
-      AlgHom.coe_codRestrict, AlgHom.prod_apply]
+  apply isLimit_pullbackConeinC
 
 instance : HasPullbacks (ArtinResAlg Λ) :=
   hasPullbacks_of_hasLimit_cospan _

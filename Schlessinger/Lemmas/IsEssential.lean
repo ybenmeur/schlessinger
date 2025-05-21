@@ -27,11 +27,11 @@ variable {r : Set (relativeCotangentSpace Λ A)} (t : Basis r (ResidueField Λ) 
 noncomputable def lift_t (k : r) := (h (t k).out).choose
 
 lemma lift_t_choose_spec (k : r) : (p (lift_t h t k)) = (t k).out := (h (t k).out).choose_spec
-lemma lift_t_choose_spec' (k : r) : (p.hom (lift_t h t k)) = (t k).out := (h (t k).out).choose_spec
+lemma lift_t_choose_spec' (k : r) : (p.toAlgHom (lift_t h t k)) = (t k).out := (h (t k).out).choose_spec
 
 lemma lift_t_in_maxideal (k : r) : (lift_t h t k) ∈ maximalIdeal B := by
   simp only [mem_maximalIdeal, mem_nonunits_iff]
-  rw [← isUnit_map_iff p.hom, lift_t_choose_spec']
+  rw [← isUnit_map_iff p.toAlgHom, lift_t_choose_spec']
   simpa only [mem_maximalIdeal, mem_nonunits_iff] using (Quotient.out (t k)).2
 
 abbrev C : Subalgebra Λ B := Algebra.adjoin Λ (Set.range (lift_t h t))
@@ -110,22 +110,19 @@ lemma length_relcotan_ne_top : length (ResidueField Λ) (relativeCotangentSpace 
   apply ne_top_of_le_ne_top _ length_relcotan_le_length
   apply length_ne_top
 
-instance : Module.Finite (ResidueField Λ) (relativeCotangentSpace Λ A) := by
+instance : Module.Finite (ResidueField Λ) (relativeCotangentSpace Λ A) := by -- move this
   apply Module.finite_of_rank_eq_nat (Cardinal.cast_toNat_of_lt_aleph0 _).symm
   simpa [Module.length_eq_rank] using length_relcotan_ne_top
 
 include h t in
-lemma surj_p_comp_val : Surjective (p.hom.comp (C h t).val) := by
+lemma surj_p_comp_val : Surjective (p.toAlgHom.comp (C h t).val) := by
   apply lemma11.mpr
-  rw [← LinearMap.range_eq_top]
-  rw [← top_le_iff]
-  rw [← t.span_eq]
-  rw [span_le]
-  rw [Set.range_subset_iff]
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← t.span_eq, span_le, Set.range_subset_iff]
   intro i
   use Submodule.Quotient.mk ⟨⟨lift_t h t i, lift_t_in_C h t⟩, ?_⟩
-  · simp!
-    change Submodule.Quotient.mk ⟨(LocalAlg.Hom.hom p) (lift_t h t i), _⟩ = t i -- not sure why this is needed
+  · simp only [map_relCotan_comp, LinearMap.coe_comp, Function.comp_apply, map_relCotan_apply,
+    Subalgebra.coe_val]
+    -- change Submodule.Quotient.mk ⟨(LocalAlg.Hom.hom p) (lift_t h t i), _⟩ = t i -- not sure why this is needed
     -- erw [Subalgebra.val_apply] error
     simp_rw [lift_t_choose_spec'] -- also error without the simp_
     simp [← Submodule.Quotient.mk''_eq_mk]
@@ -143,14 +140,100 @@ lemma lift_t_in_maxideal_C {i} : (lift_t_in_C_subtype h t) i ∈ maximalIdeal (C
 noncomputable def lift_t_maxideal (i : r) : maximalIdeal (C h t) :=
     ⟨lift_t_in_C_subtype h t i, lift_t_in_maxideal_C h t⟩
 
+variable {h t} in
+lemma aux1 {x : B.obj} (h' : x ∈ span Λ ↑(Subsemigroup.closure (Set.range (lift_t h t)))) :
+    x ∈ C h t := by
+  suffices span Λ ↑(Subsemigroup.closure (Set.range (lift_t h t))) ≤ (C h t).toSubmodule by
+    apply this h'
+  rw [span_le]
+  suffices Subsemigroup.closure (Set.range (lift_t h t)) ≤ (C h t).toSubsemigroup by
+    apply this
+  rw [Subsemigroup.closure_le]
+  rintro _ ⟨i, rfl⟩
+  apply lift_t_in_C
+
+variable {h t} in
+lemma aux2 {x : ↑B} (h' : x ∈ span Λ ↑(Subsemigroup.closure (Set.range (lift_t h t)))) :
+    ⟨x, aux1 h'⟩ ∈ maximalIdeal (C h t) := by
+  simp only [mem_maximalIdeal, mem_nonunits_iff]
+  rw [← isUnit_map_iff (C h t).val]
+  simp only [Subalgebra.coe_val, ← mem_maximalIdeal, ← mem_nonunits_iff]
+  suffices span Λ ↑(Subsemigroup.closure (Set.range (lift_t h t))) ≤ (maximalIdeal B).restrictScalars Λ by
+    apply this h'
+  rw [span_le]
+  intro x hx
+  refine Subsemigroup.closure_induction ?_ ?_ hx
+  · rintro _ ⟨i, rfl⟩
+    apply lift_t_in_maxideal
+  · intro x y hx hy hx' hy'
+    apply Ideal.mul_mem_left
+    trivial
+
 include h t in
 lemma aux_relcotan_span :
     Submodule.span (ResidueField Λ) (Set.range (Submodule.Quotient.mk ∘ (lift_t_maxideal h t))) =
     (⊤ : Submodule (ResidueField Λ) (relativeCotangentSpace Λ (C h t))) := by
-  sorry
+  rw [← top_le_iff]
+  rintro x -
+  induction' x using Submodule.Quotient.induction_on with x
+  obtain ⟨⟨x, hx''⟩, hx'⟩ := x
+  have : x ∈ (C h t).toSubmodule := hx''
+  rw [Algebra.adjoin_eq_span, Submonoid.closure_eq_one_union, span_union, mem_sup] at this
+  obtain ⟨a, b, c, d, rfl⟩ := this
+  have : c ∈ maximalIdeal B := by
+    simpa only [mem_maximalIdeal, mem_nonunits_iff, ← isUnit_map_iff (C h t).val,
+      Subalgebra.coe_val] using (aux2 d)
+  have h' := hx'
+  simp only [mem_maximalIdeal, mem_nonunits_iff, ← isUnit_map_iff (C h t).val,
+    Subalgebra.coe_val] at h'
+  simp only [← mem_nonunits_iff, ← mem_maximalIdeal] at h'
+  rw [Submodule.add_mem_iff_left _ this] at h'
+  have ha1 : a ∈ C h t := by
+    rwa [← Subalgebra.mem_toSubmodule, Submodule.add_mem_iff_left _ (aux1 d)] at hx''
+  have ha2 : ⟨a, ha1⟩ ∈ maximalIdeal (C h t) := by
+    simpa only [mem_maximalIdeal, mem_nonunits_iff, ← isUnit_map_iff (C h t).val,
+      Subalgebra.coe_val] using h'
+  have : (⟨⟨a + c, hx''⟩, hx'⟩ : maximalIdeal (C h t)) = ⟨⟨a, ha1⟩, ha2⟩ + ⟨⟨c, aux1 d⟩, aux2 d⟩ := rfl
+  rw [this]
+  rw [Submodule.Quotient.mk_add]
+  have : (Submodule.Quotient.mk ⟨⟨a, ha1⟩, ha2⟩ : relativeCotangentSpace Λ (C h t)) = 0 := by
+    rw [Submodule.Quotient.mk_eq_zero]
+    simp only [mem_comap, subtype_apply]
+    apply mem_sup_right
+    rw [mem_span_singleton] at b
+    obtain ⟨a, rfl⟩ := b
+    have : ⟨a • 1, ha1⟩ = algebraMap Λ (C h t) a := by simp only [Algebra.smul_def, mul_one]; rfl
+    rw [this]
+    apply Ideal.mem_map_of_mem
+    simpa [Algebra.smul_def] using h'
+  simp only [this, zero_add]
+  clear * - d
+  induction d using span_induction with
+  | mem x h =>
+    induction h using Subsemigroup.closure_induction with
+    | mem x h =>
+      obtain ⟨i, rfl⟩ := h
+      apply subset_span
+      use i
+      simp only [Function.comp_apply]
+      rfl
+    | mul x y hx hy _ _ =>
+      suffices Submodule.Quotient.mk ⟨⟨x * y, aux1 (subset_span (mul_mem hx hy))⟩, aux2 (subset_span (mul_mem hx hy))⟩ = (0 : relativeCotangentSpace Λ (C h t)) by
+        rw [this]
+        apply zero_mem
+      rw [Submodule.Quotient.mk_eq_zero]
+      simp only [mem_comap, subtype_apply]
+      apply mem_sup_left
+      simp only [sq]
+      have : (⟨x * y, aux1 (subset_span (mul_mem hx hy))⟩ : C h t) = ⟨x, aux1 (subset_span hx)⟩ * ⟨y, aux1 (subset_span hy)⟩ := rfl
+      rw [this]
+      apply mul_mem_mul <;> apply aux2 <;> apply subset_span <;> trivial
+  | zero => apply zero_mem
+  | add x y hx hy ix iy => simpa only using (add_mem ix iy)
+  | smul a x hx ix => exact smul_mem _ (residue _ a) ix
 
 include h in
-lemma lem14i : IsEssential p ↔ Bijective (map_relCotan p.hom) := by
+lemma lem14i : IsEssential p ↔ Bijective (map_relCotan p.toAlgHom) := by
   constructor <;> intro h'
   · apply bijective_of_eq_finite_length_of_surjective _ (lemma11.mp h)
     · apply length_relcotan_ne_top
@@ -171,7 +254,7 @@ lemma lem14i : IsEssential p ↔ Bijective (map_relCotan p.hom) := by
           rfl
         apply h' (.of Λ (C h t)) (LocalAlg.ofHom (C h t).val)
         apply surj_p_comp_val
-      · apply length_le_of_surjective (map_relCotan p.hom) (lemma11.mp h)
+      · apply length_le_of_surjective (map_relCotan p.toAlgHom) (lemma11.mp h)
   · intro C q hqp
     apply lemma11.mpr
     apply lemma11.mp at hqp
@@ -185,32 +268,32 @@ lemma smallextnotinj : IsSmallExtension p → ¬ Injective p := by
   tauto
 
 include h in
-lemma lem14ii (hsmall : IsSmallExtension p) : ¬ (IsEssential p) ↔ IsSplitEpi p := by
+lemma lem14ii (hsmall : IsSmallExtension p) : ¬IsEssential p ↔ IsSplitEpi p := by
   constructor <;> intro h'
   · simp [IsEssential] at h'
     obtain ⟨C, q, h1, h2⟩ := h'
-    suffices Bijective (p.hom.restrictDomain q.hom.range) by
-      let equiv := (AlgEquiv.ofBijective (p.hom.restrictDomain q.hom.range) this)
+    suffices Bijective (p.toAlgHom.restrictDomain q.toAlgHom.range) by
+      let equiv := (AlgEquiv.ofBijective (p.toAlgHom.restrictDomain q.toAlgHom.range) this)
       refine IsSplitEpi.mk' ?_
       apply SplitEpi.mk ?_ ?_
       · apply LocalAlg.ofHom
-          (q.hom.range.val.comp equiv.symm)
+          (q.toAlgHom.range.val.comp equiv.symm)
       · ext x
         simp
         change equiv (equiv.symm x) = x
         simp only [AlgEquiv.apply_symm_apply]
-    have : Surjective (p.hom.restrictDomain q.hom.range) := by
+    have : Surjective (p.toAlgHom.restrictDomain q.toAlgHom.range) := by
       intro y
       obtain ⟨x, hx⟩ := h1 y
-      use ⟨q.hom x, ?_⟩
+      use ⟨q.toAlgHom x, ?_⟩
       · simpa using hx
       · simp
-    have le1 : length Λ A ≤ length Λ q.hom.range := length_le_of_surjective
-      (p.hom.restrictDomain q.hom.range) this
-    apply bijective_of_eq_finite_length_of_surjective (p.hom.restrictDomain q.hom.range).toLinearMap this
+    have le1 : length Λ A ≤ length Λ q.toAlgHom.range := length_le_of_surjective
+      (p.toAlgHom.restrictDomain q.toAlgHom.range) this
+    apply bijective_of_eq_finite_length_of_surjective (p.toAlgHom.restrictDomain q.toAlgHom.range).toLinearMap this
     · exact length_ne_top
     · apply le_antisymm _ le1
-      have : length Λ q.hom.range < length Λ B := by
+      have : length Λ q.toAlgHom.range < length Λ B := by
         rw [← (Subalgebra.toSubmoduleEquiv _).length_eq]
         apply Submodule.length_lt
         simpa [AlgHom.range_eq_top]

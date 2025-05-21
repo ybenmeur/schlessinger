@@ -49,6 +49,25 @@ instance : CoeSort (ProArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
 
 instance : isProArtinResAlg Λ C := C.property
 
+lemma ProArtinResAlg.coe_of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : (ArtinResAlg.of' Λ A) = A := rfl
+
+lemma ProArtinResAlg.carrier_obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] : (ArtinResAlg.of Λ X : Type v) = X := rfl
+
+lemma ProArtinResAlg.obj_of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
+    [IsLocalHom (algebraMap Λ X)]
+    [IsArtinianRing X] [IsResidueAlgebra Λ X] :
+    (ProArtinResAlg.of Λ X).obj = LocalAlg.of Λ X := rfl
+
+@[simp]
+lemma ProArtinResAlg.concreteHom {A B : ProArtinResAlg Λ} (f : A ⟶ B) :
+    (ConcreteCategory.hom f).hom' = f.hom := rfl
+
+@[simp]
+lemma ProArtinResAlg.homComp {A B C : ProArtinResAlg Λ} (f : A ⟶ B) (g : B ⟶ C):
+  (f ≫ g).hom = g.hom.comp f.hom := rfl
+
 -- instance (n) : isArtinResAlg Λ (obj C.obj (n + 1)) := C.property.IsResidueAlgebra n
 
 -- ---- TODO : move this
@@ -74,8 +93,7 @@ instance (n) : Nontrivial (X ⧸ (prolimit.denom X (n + 1))) := by
   apply Ideal.IsMaximal.ne_top
   exact maximalIdeal.isMaximal X
 
--- maybe generalize to localring with nilpotent maxideal
-instance (n) : IsArtinianRing (X ⧸ (prolimit.denom X (n + 1))) := by
+lemma isArtinian_of_noetherian_nilpotent (h : IsNilpotent (maximalIdeal X)) : IsArtinianRing X := by
   rw [isArtinianRing_iff_isNoetherianRing_krullDimLE_zero]
   refine ⟨inferInstance, ?_⟩
   rw [Ring.krullDimLE_zero_iff]
@@ -87,19 +105,48 @@ instance (n) : IsArtinianRing (X ⧸ (prolimit.denom X (n + 1))) := by
   · intro x hx
     rw [← hI.radical]
     apply Ideal.radical_mono bot_le
-    use n + 1
-    induction' x using Submodule.Quotient.induction_on with x hx
-    have : x ∈ maximalIdeal X := by
-      have : IsLocalHom (Ideal.Quotient.mk (prolimit.denom X (n + 1))) := by
-        apply IsLocalHom.of_surjective
-        exact Ideal.Quotient.mk_surjective
-      simp
-      rw [← isUnit_map_iff (Ideal.Quotient.mk (prolimit.denom X (n + 1)))]
-      exact hx
-    have : x ^ (n + 1) ∈ (maximalIdeal X) ^ (n + 1) := Ideal.pow_mem_pow this _
-    rw [Ideal.Quotient.mk_eq_mk]
-    rw [Submodule.mem_bot, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    simpa
+    obtain ⟨n, hn⟩ := h
+    use n
+    have : x ^ n ∈ (maximalIdeal X) ^ n := Ideal.pow_mem_pow hx _
+    simpa [hn] using this
+
+lemma comap_maxideal_general {R S F : Type*} [CommSemiring R] [IsLocalRing R] [CommSemiring S]
+    [IsLocalRing S] [FunLike F R S] [RingHomClass F R S] (f : F) [IsLocalHom f] :
+    Ideal.comap f (maximalIdeal S) = maximalIdeal R := by
+  apply ((local_hom_TFAE (f : R →+* S)).out 0 4).mp
+  infer_instance
+
+lemma map_maxideal_general {R S F : Type*} [CommSemiring R] [IsLocalRing R] [CommSemiring S]
+    [IsLocalRing S] [FunLike F R S] [RingHomClass F R S] (f : F) (h : Function.Surjective f)
+    [IsLocalHom f] : maximalIdeal S = Ideal.map f (maximalIdeal R) := by
+  rw [← comap_maxideal_general f, Ideal.map_comap_of_surjective _ h]
+
+lemma comap_maxideal_pow_le_general {R S F : Type*} [CommSemiring R] [IsLocalRing R] [CommSemiring S]
+    [IsLocalRing S] [FunLike F R S] [RingHomClass F R S] (f : F) [IsLocalHom f] (n : ℕ) :
+    (maximalIdeal R) ^ n ≤ ((maximalIdeal S) ^ n).comap f := by
+  apply le_trans _ (Ideal.le_comap_pow f n)
+  apply pow_left_mono
+  rw [comap_maxideal_general]
+
+lemma map_maxideal_pow_general {R S F : Type*} [CommSemiring R] [IsLocalRing R] [CommSemiring S]
+    [IsLocalRing S] [FunLike F R S] [RingHomClass F R S] (f : F) (h : Function.Surjective f)
+    [IsLocalHom f] (n : ℕ ) : maximalIdeal S ^ n = Ideal.map f (maximalIdeal R ^ n) := by
+  rw [map_maxideal_general f h, Ideal.map_pow]
+
+instance (n) : IsArtinianRing (X ⧸ (prolimit.denom X (n + 1))) := by
+  apply isArtinian_of_noetherian_nilpotent
+  use n + 1
+  rw [Submodule.zero_eq_bot, eq_bot_iff]
+  intro x hx
+  have : IsLocalHom (Ideal.Quotient.mk (prolimit.denom X (n + 1))) := by
+    apply IsLocalHom.quotient_mk
+  rw [map_maxideal_pow_general (Ideal.Quotient.mk (prolimit.denom X (n + 1)))] at hx
+  suffices Ideal.map (Ideal.Quotient.mk (prolimit.denom X (n + 1))) (maximalIdeal X ^ (n + 1)) ≤ ⊥ by
+    apply this hx
+  rw [← eq_bot_iff]
+  rw [Ideal.map_eq_bot_iff_le_ker]
+  simp
+  exact Ideal.Quotient.mk_surjective
 
 -- for n=0 we dont get a localring...
 variable (Λ) in
@@ -128,7 +175,7 @@ instance {n m} (hmn : m ≤ n) : IsLocalHom (transitionmap_lambda Λ X (Nat.succ
   exact Nat.succ_le_succ hmn
 
 variable (Λ) in
-@[simps]
+@[simp]
 noncomputable def transitionmap_in_C {n m} (hmn : m ≤ n) :
     (quotient_in_C Λ X n) ⟶ (quotient_in_C Λ X m) :=
   LocalAlg.ofHom (transitionmap_lambda Λ X (Nat.succ_le_succ hmn))

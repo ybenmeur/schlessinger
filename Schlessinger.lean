@@ -11,6 +11,7 @@ import Schlessinger.IsResidueAlgebra
 import Schlessinger.Lemmas.IsEssential
 import Schlessinger.Lemmas.Lemma11
 import Schlessinger.Lemmas.SmallExtensions
+import Schlessinger.Mathlib.Algebra.Algebra.Hom
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Algebra
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.IsPrecomplete
@@ -21,5 +22,6 @@ import Schlessinger.Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Schlessinger.Nakayama
 import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.RelativeCotangentSpace.Derivations
+import Schlessinger.RelativeCotangentSpace.MvPowerSeries
 import Schlessinger.Schlessinger
 import Schlessinger.TrivSqZeroExt

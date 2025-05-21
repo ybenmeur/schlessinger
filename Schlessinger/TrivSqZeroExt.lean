@@ -77,14 +77,15 @@ def deriv_equiv_hom_keps_fun (f : Derivation Λ X (ResidueField X)) :
 
 omit [IsLocalRing Λ] in
 @[simp]
-lemma hom_fst_eq_algmap (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) (x : X) : (f.hom' x).fst = (algebraMap X (ResidueField X)) x := by
+lemma hom_fst_eq_algmap (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) (x : X) :
+    (f x).fst = (algebraMap X (ResidueField X)) x := by
+  rw [← LocalAlg.LocalAlgHom.hom'_coe]
   obtain ⟨x1, x2, hx2, _, _⟩ := decomposition Λ x
-  simp
+  simp only [map_add, fst_add, ResidueField.algebraMap_eq, AlgHom.map_algebraMap]
   simp at hx2
   rw [(residue_eq_zero_iff _).mpr hx2]
   rw [← isUnit_map_iff f.hom', isUnit_iff_isUnit_fst, isUnit_iff_ne_zero, not_not] at hx2
   rw [hx2]
-  simp only [add_zero]
   rfl
 
 @[simps!]

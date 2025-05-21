@@ -108,8 +108,8 @@ lemma isNilpotent_maximalIdeal [IsArtinianRing A] : IsNilpotent (maximalIdeal A)
   rw [← jacobson_eq_maximalIdeal ⊥ top_ne_bot.symm]
   apply IsArtinianRing.isNilpotent_jacobson_bot
 
-variable {Λ} {A} {B : Type v} [CommRing B] [Algebra Λ B] [IsLocalRing B]
-  (f : A →ₐ[Λ] B)
+variable {Λ} {A} {B : Type*} [CommRing B] [Algebra Λ B] [IsLocalRing B]
+  (f : A →ₐ[Λ] B) {F : Type*} [FunLike F A B] [RingHomClass F A B] (g : F)
 
 lemma isNilpotent_mem_maximalIdeal [IsArtinianRing A] {x : A} (h : x ∈ maximalIdeal A) :
     IsNilpotent x := by
@@ -128,7 +128,7 @@ instance [IsArtinianRing A] : IsLocalHom f := by
   rw [Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff]
   exact fun h ↦ h.not_isNilpotent (IsNilpotent.map hx f)
 
-variable [IsLocalHom f]
+variable [IsLocalHom f] [IsLocalHom g]
 
 /-- If `f` is a local homomorphism, then `f (𝔪 X) ≤ 𝔪 Y`. -/
 lemma comap_maximalIdeal : (maximalIdeal A) ≤ (maximalIdeal B).comap f := by

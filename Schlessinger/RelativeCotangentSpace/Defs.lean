@@ -88,7 +88,7 @@ lemma relativeCotangentSpace.map_aux'_comp : relativeCotangentSpace.map_aux' (g.
   induction' x using Submodule.Quotient.induction_on with x
   simp
 
-def istorsion : Module.IsTorsionBySet Λ (relativeCotangentSpace Λ X) (maximalIdeal Λ) := by
+lemma istorsion : Module.IsTorsionBySet Λ (relativeCotangentSpace Λ X) (maximalIdeal Λ) := by
   rintro x ⟨r, hr⟩
   induction' x using Submodule.Quotient.induction_on with x
   obtain ⟨x, hx⟩ := x
@@ -106,7 +106,7 @@ instance : Module (ResidueField Λ) (relativeCotangentSpace Λ X) := istorsion.m
 instance : IsScalarTower Λ (ResidueField Λ) (relativeCotangentSpace Λ X) :=
   Module.IsTorsionBySet.isScalarTower istorsion
 
-def istorsion' : Module.IsTorsionBySet X (relativeCotangentSpace Λ X) (maximalIdeal X) := by
+lemma istorsion' : Module.IsTorsionBySet X (relativeCotangentSpace Λ X) (maximalIdeal X) := by
   rintro x ⟨r, hr⟩
   induction' x using Submodule.Quotient.induction_on with x
   obtain ⟨x, hx⟩ := x

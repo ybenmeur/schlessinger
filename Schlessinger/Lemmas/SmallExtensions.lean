@@ -82,7 +82,7 @@ lemma isSmallExtension_iff_length [IsLocalRing Λ] (h : Surjective p) :
   rw [isSmallExtension_iff, ←  isSimpleModule_iff_isAtom, ← Module.length_eq_one_iff, length_eq Λ]
   have : Module.length Λ B = Module.length Λ (ker (LocalAlg.Hom.hom p)) + Module.length Λ A := by
     rw [add_comm]
-    exact length_eq_add_of_surjective p.hom.toLinearMap h
+    exact length_eq_add_of_surjective p.toAlgHom.toLinearMap h
   rw [this, add_comm]
   have : Module.length Λ ↑A.obj ≠ ⊤ := Module.length_ne_top
   rw [(ENat.add_right_injective_of_ne_top this).eq_iff]
@@ -114,9 +114,9 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
         apply Ideal.Quotient.nontrivial
         apply ne_top_of_le_ne_top _ eq
         exact ker_ne_top (LocalAlg.Hom.hom p)
-      have : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
-        change IsLocalHom (algebraMap B (B ⧸ N))
-        infer_instance
+      -- have : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
+      --   change IsLocalHom (algebraMap B (B ⧸ N))
+      --   infer_instance
       have surj_mk := Ideal.Quotient.mkₐ_surjective Λ N
       set q₁ : B ⟶ ArtinResAlg.of Λ (B ⧸ N) := (LocalAlg.ofHom (Ideal.Quotient.mkₐ Λ N))
       have hq₁ : IsSmallExtension (Λ:=Λ) (A:=.of Λ (B ⧸ N)) q₁ := by
@@ -127,9 +127,9 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
         by_contra hc
         exact min b ⟨le_trans hb.le eq, hc⟩ hb
       have lift_cond : ∀ a ∈ N, (LocalAlg.Hom.hom p) a = 0 := (fun _ ha ↦ eq ha)
-      have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom lift_cond).toRingHom := by
-        rw [Ideal.Quotient.liftₐ]
-        infer_instance
+      -- have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom lift_cond).toRingHom := by
+      --   rw [Ideal.Quotient.liftₐ]
+      --   infer_instance
       set q₂ : ArtinResAlg.of Λ (B ⧸ N) ⟶ A :=
         (LocalAlg.ofHom (Ideal.Quotient.liftₐ N p.hom lift_cond))
       have surj_lift := Ideal.Quotient.lift_surjective_of_surjective N lift_cond h

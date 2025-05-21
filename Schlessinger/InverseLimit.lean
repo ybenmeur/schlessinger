@@ -51,9 +51,9 @@ variable {func} in
 abbrev of (a : (i : ι) → obj i) (h :  ∀ i j (h : i ≤ j), func h (a j) = a i)
     : InverseLimit func := ⟨a, h⟩
 
-@[simp]
-lemma algebraMap_eq_piFun (r) :
-    (algebraMap R (InverseLimit func) r).val = (fun _ ↦ algebraMap _ _ r) := rfl
+-- @[simp]
+-- lemma algebraMap_eq_piFun (r) :
+--     (algebraMap R ((i : ι) → obj i)) r = (fun _ ↦ algebraMap _ _ r) := rfl
 
 -- instance : Inhabited (InverseLimit func) :=
   -- ⟨0⟩

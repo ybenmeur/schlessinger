@@ -1,14 +1,5 @@
-import Schlessinger.InverseLimit
-import Schlessinger.IsResidueAlgebra
-import Schlessinger.Categories.LocalAlg
 import Schlessinger.Categories.Lemma
-import Mathlib.RingTheory.Artinian.Ring
-import Mathlib.RingTheory.Filtration
-import Mathlib.RingTheory.HopkinsLevitzki
-import Mathlib.RingTheory.AdicCompletion.Exactness
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.IsPrecomplete
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Algebra
-import Mathlib.RingTheory.AdicCompletion.Noetherian
 
 set_option linter.style.header false
 

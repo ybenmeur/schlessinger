@@ -70,8 +70,10 @@ noncomputable def algEquiv : (𝓴 𝓞) ≃ₐ[𝓞] (𝓴 A) where
 variable (B : Type*) [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsLocalHom (algebraMap 𝓞 B)]
   (f : B →ₐ[𝓞] A) [IsLocalHom f]
 
+include f in
+omit [IsLocalRing 𝓞] [IsResidueAlgebra 𝓞 A] [IsLocalHom (algebraMap 𝓞 B)] in
 variable {𝓞 A B} in
-def isResidueAlg_of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
+lemma isResidueAlg_of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
   isSurjective' := by
     let g := IsLocalRing.ResidueField.map f.toRingHom
     have a : (algebraMap 𝓞 (𝓴 A)) = g.comp (algebraMap 𝓞 (𝓴 B)) := by
