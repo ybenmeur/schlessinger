@@ -22,7 +22,7 @@ def pullbackSubalgebra : Subalgebra Λ (Prod X Y) where
   add_mem' := by aesop
   algebraMap_mem' := by aesop
 
-lemma pullbackprop (x : pullbackSubalgebra f g) : f x.1.1 = g x.1.2 := x.2
+lemma pullbackprop (x : pullbackSubalgebra f g) : f x.val.1 = g x.val.2 := x.2
 
 @[simps!]
 def pullbackSubalgebra_fst :
@@ -154,3 +154,7 @@ instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g 
 
 instance : HasPullbacks (ArtinResAlg Λ) :=
   hasPullbacks_of_hasLimit_cospan _
+
+noncomputable def pullbackiso {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    pullback f g ≅ pullbackinC f g :=
+  (IsLimit.conePointUniqueUpToIso (pullback.isLimit f g) (isLimit_pullbackConeinC f g))

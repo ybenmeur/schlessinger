@@ -93,6 +93,7 @@ instance (n) : Nontrivial (X ⧸ (prolimit.denom X (n + 1))) := by
   apply Ideal.IsMaximal.ne_top
   exact maximalIdeal.isMaximal X
 
+-- TODO: move this
 lemma isArtinian_of_noetherian_nilpotent (h : IsNilpotent (maximalIdeal X)) : IsArtinianRing X := by
   rw [isArtinianRing_iff_isNoetherianRing_krullDimLE_zero]
   refine ⟨inferInstance, ?_⟩

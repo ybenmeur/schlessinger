@@ -96,11 +96,11 @@ lemma range_sup_maximalIdeal_eq_top [IsResidueAlgebra Λ A] :
 
 variable {A} in
 lemma decomposition [IsResidueAlgebra Λ A] (a : A) : ∃ a₁ : Λ,
-    ∃ a₂ ∈ restrictScalars Λ (maximalIdeal A), (algebraMap Λ A) a₁ + a₂ = a := by
+    ∃ a₂ ∈ maximalIdeal A, (algebraMap Λ A) a₁ + a₂ = a := by
   obtain ⟨x, hx⟩ := IsResidueAlgebra.isSurjective Λ A (residue A a)
   let z := (algebraMap Λ A x)
   refine ⟨x, (a - z), ?_, ?_⟩
-  · rw [restrictScalars_mem, ← residue_eq_zero_iff, map_sub, ← hx]
+  · rw [← residue_eq_zero_iff, map_sub, ← hx]
     exact sub_self ((algebraMap Λ (ResidueField A)) x)
   · abel
 
@@ -150,12 +150,19 @@ lemma comap_maximalIdeal_pow (n) : (maximalIdeal A) ^ n ≤ ((maximalIdeal B) ^ 
   apply pow_left_mono
   apply comap_maximalIdeal
 
+/-- if needed `n` is such that (`maximalIdeal B ^ n = 0`) -/
+lemma maxideal_pow_le_ker_of_artinian [IsArtinianRing B] : ∃ n, (maximalIdeal A) ^ n ≤ RingHom.ker f := by
+  obtain ⟨n, hn⟩ := isNilpotent_maximalIdeal B
+  rw [RingHom.ker_eq_comap_bot, bot_eq_zero, ← hn]
+  use n
+  exact comap_maximalIdeal_pow f n
+
 section bourbakilemma
 
 /- This lemma holds in much more generality. One should define filtrations on groups
 and addgroups, graded module associated with a filtrations, topology, maps compatible
 with filtrations and maybe show that the AdicCompletion properties are actually
-property of the filtrations {I ^ n • ⊤}. This proof should adapt easily. -/
+property of the topology defined by the filtration {I ^ n • ⊤}. This proof should adapt easily. -/
 
 variable (A) in
 abbrev filter (n) := (maximalIdeal A) ^ n

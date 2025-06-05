@@ -107,6 +107,10 @@ def LocalAlgHom.of {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebr
 lemma LocalAlgHom.coe_of {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (f : A →ₐ[R] B) [IsLocalHom f] : ⇑(LocalAlgHom.of f) = f := rfl
 
+-- @[simp]
+lemma LocalAlgHom.coe_of' {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) [IsLocalHom f] : (LocalAlgHom.of f) = f := rfl
+
 @[simp]
 lemma LocalAlgHom.of_apply {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (f : A →ₐ[R] B) [IsLocalHom f] (a : A) : LocalAlgHom.of f a = f a := rfl
@@ -234,10 +238,10 @@ lemma hom_ofHom {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
     (ofHom f).hom = LocalAlgHom.of f := rfl
 
 @[simp]
-lemma hom_ofHom' {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
+lemma LocalAlgHom.of_coe {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
     [IsLocalHom (algebraMap R X)] [CommRing Y]
     [Algebra R Y] [IsLocalRing Y] [IsLocalHom (algebraMap R Y)] (f : LocalAlgHom R X Y) :
-    (ofHom f).hom = f := rfl
+    LocalAlgHom.of ↑f = f := rfl
 
 @[simp] lemma ofHom_hom (f : A ⟶ B) : ofHom (f.hom) = f := rfl
 

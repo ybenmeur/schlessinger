@@ -1,5 +1,6 @@
 import Mathlib.Algebra.DualNumber
 import Schlessinger.Categories.LocalAlg
+import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.Lemma
 import Mathlib.RingTheory.Derivation.Basic
 import Schlessinger.IsResidueAlgebra
@@ -8,13 +9,15 @@ universe v u
 
 open Deformation DualNumber IsLocalRing TrivSqZeroExt LocalAlg
 
-variable (Λ : Type v) (M : Type u)
-variable [CommRing Λ] [IsLocalRing Λ] [AddCommGroup M]
+variable (Λ k : Type*) (M : Type*)
+variable [CommRing Λ] [IsLocalRing Λ] [AddCommGroup M] [Field k]
 variable [Module Λ M] [Module Λᵐᵒᵖ M] [IsCentralScalar Λ M]
   [Module (ResidueField Λ) M] [Module (ResidueField Λ)ᵐᵒᵖ M] [IsCentralScalar (ResidueField Λ) M]
 variable [IsScalarTower Λ (ResidueField Λ) M]
+variable [Module k M] [Module kᵐᵒᵖ M] [IsCentralScalar k M]
+variable [Algebra Λ k] [IsScalarTower Λ k M]
 
-variable (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X] [IsResidueAlgebra Λ X]
+variable (X : Type*) [CommRing X] [Algebra Λ X] [IsLocalRing X] [IsResidueAlgebra Λ X]
   [Module X M] [Module Xᵐᵒᵖ M] [IsCentralScalar X M]
 variable [IsScalarTower Λ X M]
 
@@ -108,4 +111,27 @@ def deriv_equiv_hom_keps :
       left_inv _ := by ext; simp
       right_inv _ := by ext <;> simp
 
--- variable [Module.Finite Λ M] -- maybe (ResidueField Λ) ? its the same anyway...
+lemma tsze_maxideal_sq : maximalIdeal (tsze k M) ^ 2 = 0 := by
+  rw [Ideal.zero_eq_bot, eq_bot_iff, sq, Ideal.mul_le]
+  intro r hr s hs
+  ext <;> simp_all [isUnit_iff_isUnit_fst]
+
+variable [IsNoetherianRing Λ]
+
+instance [Module.Finite Λ M] : IsNoetherianRing (tsze Λ M) := by
+  apply isNoetherian_of_tower Λ
+  apply isNoetherian_prod
+
+instance [Module.Finite k M] : IsArtinianRing (tsze k M) := by
+  apply isArtinian_of_noetherian_nilpotent
+  use 2
+  apply tsze_maxideal_sq
+
+instance [h : Module.Finite Λ M] : IsArtinianRing (tsze (ResidueField Λ) M) := by
+  have := Module.Finite.of_restrictScalars_finite Λ (ResidueField Λ) M
+  infer_instance
+
+-- alternatively have this somewhere
+/-
+instance [h : Module.Finite Λ M] : Module.Finite (ResidueField Λ) M :=
+  Module.Finite.of_restrictScalars_finite Λ (ResidueField Λ) M -/

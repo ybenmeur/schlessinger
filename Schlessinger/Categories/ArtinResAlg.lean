@@ -35,7 +35,7 @@ i.e the category of local Artinian `Λ`-algebras with same residue field as `Λ`
 abbrev ArtinResAlg := CategoryTheory.ObjectProperty.FullSubcategory (isArtinResAlg' (Λ := Λ))
 
 variable (Λ) in
-def ArtinResAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResAlg Λ := by tauto
+def ArtinResAlg.of' [IsArtinianRing A] [IsResidueAlgebra Λ A] : ArtinResAlg Λ := ⟨A, by tauto⟩
 
 variable (Λ) in
 def ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
@@ -44,7 +44,9 @@ def ArtinResAlg.of (X : Type v) [CommRing X] [Algebra Λ X] [IsLocalRing X]
 
 variable (B : ArtinResAlg Λ)
 
-instance : CoeSort (ArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
+instance : Coe (ArtinResAlg Λ) (LocalAlg Λ) := ⟨fun x ↦ x.obj⟩
+
+instance : CoeSort (ArtinResAlg Λ) (Type _) := ⟨fun x ↦ x.obj⟩
 
 instance : isArtinResAlg Λ B := B.property
 
