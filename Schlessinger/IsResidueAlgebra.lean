@@ -98,10 +98,11 @@ lemma residue_of_quot_surjective (I : Ideal A) [Nontrivial (A ⧸ I)] :
     Surjective (algebraMap (𝓴 A) (𝓴 (A ⧸ I))) := by
   change Surjective (Ideal.quotientMap _ _ (by
     intro nu hnu
-    have : ¬IsUnit (Ideal.Quotient.mk I nu) := by
-      by_contra hfnu
-      exact hnu ((IsLocalHom.quotient_mk I).map_nonunit nu hfnu)
-    aesop
+    -- have : ¬IsUnit (Ideal.Quotient.mk I nu) := by
+    --   by_contra hfnu
+    --   exact hnu ((IsLocalHom.quotient_mk I).map_nonunit nu hfnu)
+    simp_all only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_map_iff, not_false_eq_true,
+      Ideal.Quotient.algebraMap_eq, Ideal.mem_comap, map_mem_nonunits_iff]
   ))
   exact Ideal.quotientMap_surjective (Ideal.Quotient.mk_surjective)
 

@@ -63,7 +63,7 @@ noncomputable def isTerminal_residueField_artin : IsTerminal (ArtinResAlg.of Λ 
     apply_fun (IsResidueAlgebra.algEquiv Λ X)
     simp [Algebra.ofId_apply, ← LocalAlg.LocalAlgHom.hom'_coe]
     rw [(residue_eq_zero_iff _).mpr c]
-    have : ¬ IsUnit (f.hom b) := by aesop
+    have : ¬ IsUnit (f.hom b) := by simp_all [-isUnit_iff_ne_zero]
     simp only [EmbeddingLike.map_eq_zero_iff]
     by_contra hc
     apply this

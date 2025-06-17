@@ -76,11 +76,11 @@ attribute [-simp] smul_eq_mul Algebra.id.smul_eq_mul Ideal.Quotient.mk_eq_mk -- 
 -- because AdicCompletion is defined with modules
 
 variable (A) in
-abbrev denom (n : ℕ) : Ideal A := (maximalIdeal A) ^ n • ⊤
+def denom (n : ℕ) : Ideal A := (maximalIdeal A) ^ n • ⊤
 
 /-- If `f` is a local homomorphism, then `f (𝔪 X ^ n) ≤ 𝔪 Y ^ n`. -/
 lemma comap_maximalIdeal_pow' (n) : denom A n ≤ (denom B n).comap f := by
-  simp only [Ideal.smul_top_eq_map, Algebra.id.map_eq_id, Ideal.map_id,
+  simp only [denom, Ideal.smul_top_eq_map, Algebra.id.map_eq_id, Ideal.map_id,
     Submodule.restrictScalars_self]
   apply comap_maximalIdeal_pow
 

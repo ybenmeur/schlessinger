@@ -60,6 +60,7 @@ lemma length_tower :
       rw [← h, add_mul, one_mul, h6, h5]
       rfl
 
+-- it would be enough to have this be ≠ ⊤, which should need less hypotheses
 @[simp]
 lemma length_residue [IsLocalRing Λ] [IsResidueAlgebra Λ A] :
     Module.length Λ (ResidueField A) = 1 := by

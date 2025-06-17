@@ -21,9 +21,35 @@ noncomputable def shape (A : ProArtinResAlg Λ) : Functor inverselimitdiag (Arti
   map_id := by
     intro x
     ext
-    simp [AdicCompletion.transitionMapₐ]
-    rfl
+    simp [AdicCompletion.transitionMapₐ, carrier_obj_of, prolimit.denom]
   map_comp f g := (transitionmap_in_C_comp (Λ:=Λ) A (le_of_op_hom g) (le_of_op_hom f)).symm
+
+@[simps]
+noncomputable def shapeJ (A : ProArtinResAlg Λ) (J : ℕ → Ideal A) [∀ n, QuotInC (J n)]
+    (h : Antitone J) : Functor inverselimitdiag (ArtinResAlg Λ) where
+  obj n := quot_C Λ (J n.unop)
+  map f := transitionmap_C Λ (h (le_of_op_hom f))
+  map_id := by
+    intro n
+    ext x
+    refine Submodule.Quotient.induction_on _ x ?_
+    simp [carrier_obj_of]
+  map_comp f g := (transitionmap_C_comp (Λ:=Λ) A (h (le_of_op_hom f)) (h (le_of_op_hom g))).symm
+
+instance (A : ProArtinResAlg Λ) (n) : Nontrivial (A ⧸ maximalIdeal A ^ (n + 1)) := by
+  apply Submodule.Quotient.nontrivial_of_lt_top
+  simp [pow_add]
+  apply lt_of_le_of_lt
+  apply Ideal.mul_le_left
+  rw [lt_top_iff_ne_top]
+  apply Ideal.IsMaximal.ne_top
+  apply maximalIdeal.isMaximal
+
+instance (A : ProArtinResAlg Λ) (n) : QuotInC ((fun n ↦ maximalIdeal A ^ (n + 1)) n) :=
+  .of_nontrivial _ ⟨n + 1, le_rfl⟩
+
+-- noncomputable def shape' (A : ProArtinResAlg Λ) : Functor inverselimitdiag (ArtinResAlg Λ) :=
+--   shapeJ A (fun n ↦ maximalIdeal A ^ (n + 1)) (by intro _ _ _; apply Ideal.pow_le_pow_right; omega)
 
 /-- object part of the extension of a functor `F` by taking the projective limit of `(F A/m^n)` -/
 @[simp]
@@ -100,7 +126,7 @@ noncomputable def limitcone_of_iso_apcr (C : Type*) [Category C] (G : inverselim
     uniq _ _ h := by rw [← h n]; simp [opHomOfLE]
   }
 
-@[simps]
+@[simps!]
 def canonical_cone (A : ArtinResAlg Λ) : Cone (shape (inclusionFunctor.obj A)) where
   pt := A
   π := {
@@ -112,7 +138,7 @@ def canonical_cone (A : ArtinResAlg Λ) : Cone (shape (inclusionFunctor.obj A)) 
 @[simp]
 def auxequiv (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0) :
     (shape (inclusionFunctor.obj A)).obj (op n) ≃ₐ[Λ] A :=
-  (Ideal.quotientEquivAlgOfEq _ (by simp_all [inclusionFunctor])).trans
+  (Ideal.quotientEquivAlgOfEq _ (by simp_all [inclusionFunctor, prolimit.denom])).trans
     (AlgEquiv.quotientBot _ _)
 
 instance islocalhom_auxequiv (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0) :
@@ -125,7 +151,7 @@ lemma isiso_transition_map (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^
     rw [Ideal.zero_eq_bot, eq_bot_iff, ← Ideal.zero_eq_bot, ← hn]
     apply Ideal.pow_le_pow_right (Nat.succ_le_succ hmn)
   have : prolimit.denom A (n + 1) = prolimit.denom A (m + 1) := by
-    simp_all
+    simp_all [prolimit.denom]
   let e := Ideal.quotEquivOfEq this
   have := LocalAlg.isIso_of_bijective ((ObjectProperty.ι isArtinResAlg').map (transitionmap_in_C Λ A hmn)) e.symm.bijective
   apply isIso_of_fully_faithful (ObjectProperty.ι isArtinResAlg') (transitionmap_in_C Λ A hmn)

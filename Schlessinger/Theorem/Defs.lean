@@ -35,6 +35,7 @@ structure Procouple.Hom (A B : Procouple F) where
   hom : A.1 ⟶ B.1
   comp : F.completion.map hom A.2 = B.2
 
+-- TODO : rewrite this to be essentially coyonedaLemma
 /-- canonical (iso)morphism from `F.completion.obj R` to natural transformations `(hR R) ⟶ F` -/
 noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) : (hR R) ⟶ F where
   app A u := (F.completion.map u ≫ (completion_iso F A).hom) x
@@ -48,6 +49,15 @@ noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) :
 
 -- TODO : lemma that looks like ∃ n (f : (shape R ≫ F).obj n ⟶ F.obj A),
 --    (nattrans_of x).app A u = (limit.π _ n) ≫ f
+-- actually lemma that looks like (n : ℕ) (f : (shape R).obj n ⟶ A)
+--    (h : u = quotientMkHom ≫ inclusionFunctor.map f) :
+--    (nattrans_of x).app A u = F.map f (x n)
+-- where theres some funky defeqs in here and quotientMkHom is the quotient map in C^ i guess
+-- and (x 2) is the component of x with the identification limit ?F ≅ ?F.sections
+-- this is needed to show that `IsIso ((nattrans_of F x.2).app dualNumber_C`
+-- based on the fact that we have the iso (Hom (R2, k[ε])) ≅ tF
+-- because then you only need to check that Hom (R, k[ε]) ≅ Hom (R2, k[ε])
+-- since the lemma essentially says that the diagram commutes
 
 /-- a procouple `(R, r)` for a functor `F` *pro-represents* `F` if the morphism `hR ⟶ F` induced
 by `r` is an isomorphism -/
@@ -85,6 +95,10 @@ instance [H2 F] : lemcondition F := sorry
 local instance (M : Type u) [i1 : AddCommGroup M] [i2 : Module Λ M] [i5 : Module k M]
     [i6 : Module kᵐᵒᵖ M] [i7 : IsCentralScalar k M] [i8 : IsScalarTower Λ k M]
     [i9 : Module.Finite Λ M] : lotsofthings Λ M := ⟨⟩
+
+noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
+
+noncomputable instance [H2 F] : Module (ResidueField Λ) (tangentSpace F) := inferInstance
 
 def H3 [H2 F] := Module.Finite (ResidueField Λ) (tangentSpace F)
 

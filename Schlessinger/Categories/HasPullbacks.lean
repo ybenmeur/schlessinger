@@ -101,7 +101,7 @@ instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
   exact isArtinian_prod
 
 ----- why slow
-@[simps!]
+-- @[simps!]
 def pullbackinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : ArtinResAlg Λ :=
   @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.toAlgHom g.toAlgHom) _ _ _ _
     (instIsArtinianPullback f.toAlgHom g.toAlgHom) _
@@ -127,9 +127,9 @@ def lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : Pullba
     apply_fun (LocalAlg.Hom.toAlgHom · x) at this
     exact this
 
-instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (s : PullbackCone f g) :
-    IsLocalHom (lift_alghom s) where
-  map_nonunit a ha := by simpa only [isUnit_map_iff] using ha
+-- instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (s : PullbackCone f g) :
+--     IsLocalHom (lift_alghom s) where
+--   map_nonunit a ha := by simpa only [isUnit_map_iff] using ha
 
 -- this is so slow....
 -- set_option profiler true
@@ -140,7 +140,8 @@ def isLimit_pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z)
   ext x
   apply_fun (LocalAlg.Hom.toAlgHom · x) at h1 h2
   simp at h1 h2
-  simp [carrier_obj_of]
+  simp
+  simp only [pullbackinC, carrier_obj_of]
   ext
   · simp [← h1]
     rfl

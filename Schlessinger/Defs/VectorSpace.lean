@@ -4,6 +4,8 @@ import Schlessinger.Categories.HasPullbacks
 import Schlessinger.Categories.Terminal
 import Mathlib.CategoryTheory.Limits.Types.Shapes
 
+-- TODO : generalize to any functor FGModuleCat ⥤ Type that preserves finite products
+
 universe u
 
 open Deformation DualNumber IsLocalRing TrivSqZeroExt CategoryTheory
@@ -178,33 +180,36 @@ noncomputable def plbkisoproduct (V W : Type u) [lotsofthings Λ V] [lotsofthing
 -- note : maybe some lemmas first on the different conditions
 -- such as maybe a folder ArtinFunctor
 
+variable [lemcondition F]
+
 variable {F} in
-noncomputable def FplbkIsoProd [lemcondition F]
+noncomputable def FplbkIsoProd
     {V W : Type u} [lotsofthings Λ V] [lotsofthings Λ W] :
     F.obj (pullbackinC (prhom Λ V) (prhom Λ W)) ≅ F.obj (tsze_C Λ V) × F.obj (tsze_C Λ W) :=
   (F.mapIso (pullbackiso _ _)).symm.trans ((asIso (pullbackComparison F (prhom Λ V) (prhom Λ W))).trans
     (plbkisoproduct _ _ _))
 
-noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] : Zero (F.obj (tsze_C Λ V)) where
+noncomputable instance (V : Type u) [lotsofthings Λ V] : Zero (F.obj (tsze_C Λ V)) where
   zero := F.map (zero_hom' _ _) default
 
-lemma zero_def [lemcondition F] (V : Type u) [lotsofthings Λ V] :
+omit [lemcondition F] in
+lemma zero_def (V : Type u) [lotsofthings Λ V] :
     (0 : F.obj (tsze_C Λ V)) = F.map (zero_hom' _ _) default := rfl
 
-noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] : Add (F.obj (tsze_C Λ V)) where
+noncomputable instance (V : Type u) [lotsofthings Λ V] : Add (F.obj (tsze_C Λ V)) where
   add x y := F.map (add_hom _ _) (FplbkIsoProd.inv ⟨x, y⟩)
 
-lemma add_def [lemcondition F] (V : Type u) [lotsofthings Λ V] (x y : F.obj (tsze_C Λ V)) :
+lemma add_def (V : Type u) [lotsofthings Λ V] (x y : F.obj (tsze_C Λ V)) :
     x + y = F.map (add_hom _ _) (FplbkIsoProd.inv ⟨x, y⟩) := rfl
 
-noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] : SMul k (F.obj (tsze_C Λ V)) where
+noncomputable instance (V : Type u) [lotsofthings Λ V] : SMul k (F.obj (tsze_C Λ V)) where
   smul a x := F.map (smul_hom _ _ a) x
 
-omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] in
-lemma smul_def [lemcondition F] (V : Type u) [lotsofthings Λ V] (a : k) (x : F.obj (tsze_C Λ V)) :
+omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] [lemcondition F] in
+lemma smul_def (V : Type u) [lotsofthings Λ V] (a : k) (x : F.obj (tsze_C Λ V)) :
     a • x = F.map (smul_hom _ _ a) x := rfl
 
-noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] :
+noncomputable instance (V : Type u) [lotsofthings Λ V] :
     AddCommMonoid (F.obj (tsze_C Λ V)) where
   add_assoc := by simp [zero_def, add_def, smul_def]; sorry
   zero_add := by simp [zero_def, add_def, smul_def]; sorry
@@ -212,7 +217,7 @@ noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] :
   nsmul := nsmulRec
   add_comm := by simp [zero_def, add_def, smul_def]; sorry
 
-noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] :
+noncomputable instance (V : Type u) [lotsofthings Λ V] :
     Module k (F.obj (tsze_C Λ V)) where
   one_smul := by simp [zero_def, add_def, smul_def]; sorry
   mul_smul := by simp [zero_def, add_def, smul_def]; sorry
@@ -222,3 +227,14 @@ noncomputable instance [lemcondition F] (V : Type u) [lotsofthings Λ V] :
   zero_smul := by simp [zero_def, add_def, smul_def]; sorry
 
 -- all these sorries are shown by showing morphism equalities
+
+variable (G : ArtinResAlg Λ ⥤ Type u)
+  [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) G] [lemcondition G]
+  (η : F ⟶ G)
+
+/-- the components of a natural transformations on `TrivSqZeroExt`s are linear. -/
+@[simps]
+def linearNatTrans (V : Type u) [lotsofthings Λ V] : F.obj (tsze_C Λ V) →ₗ[k] G.obj (tsze_C Λ V) where
+  toFun := η.app _
+  map_add' := sorry
+  map_smul' := sorry

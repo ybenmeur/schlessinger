@@ -185,7 +185,7 @@ abbrev ofLHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R 
     of R A ⟶ of R B := ⟨f⟩
 
 /-- Typecheck an `AlgHom` as a morphism in `LocalAlg`. -/
-def ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+abbrev ofHom {A B : Type v} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [IsLocalRing A] [IsLocalHom (algebraMap R A)]
     [IsLocalRing B] [IsLocalHom (algebraMap R B)] (f : A →ₐ[R] B) [IsLocalHom f] :
     of R A ⟶ of R B := ⟨⟨f⟩⟩
@@ -238,10 +238,8 @@ lemma hom_ofHom {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
     (ofHom f).hom = LocalAlgHom.of f := rfl
 
 @[simp]
-lemma LocalAlgHom.of_coe {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
-    [IsLocalHom (algebraMap R X)] [CommRing Y]
-    [Algebra R Y] [IsLocalRing Y] [IsLocalHom (algebraMap R Y)] (f : LocalAlgHom R X Y) :
-    LocalAlgHom.of ↑f = f := rfl
+lemma LocalAlgHom.of_coe {X Y : Type v} [CommRing X] [Algebra R X] [CommRing Y] [Algebra R Y]
+    (f : LocalAlgHom R X Y) : LocalAlgHom.of ↑f = f := rfl
 
 @[simp] lemma ofHom_hom (f : A ⟶ B) : ofHom (f.hom) = f := rfl
 
@@ -262,11 +260,11 @@ lemma ofHom_apply {X Y : Type v} [CommRing X] [Algebra R X] [IsLocalRing X]
     [Algebra R Y] [IsLocalRing Y] [IsLocalHom (algebraMap R Y)]
     (f : X →ₐ[R] Y) [IsLocalHom f] (x : X) : ofHom f x = f x := rfl
 
-@[simp]
-lemma inv_hom_apply (e : A ≅ B) (x : A) : e.inv.hom (e.hom.hom x) = x := by simp [← hom_comp_apply]
+-- @[simp]
+-- lemma inv_hom_apply (e : A ≅ B) (x : A) : e.inv.hom (e.hom.hom x) = x := by simp [← hom_comp_apply]
 
-@[simp]
-lemma hom_inv_apply (e : A ≅ B) (x : B) : e.hom.hom (e.inv.hom x) = x := by simp [← hom_comp_apply]
+-- @[simp]
+-- lemma hom_inv_apply (e : A ≅ B) (x : B) : e.hom.hom (e.inv.hom x) = x := by simp [← hom_comp_apply]
 
 instance [IsLocalRing R] : Inhabited (LocalAlg R) := ⟨of R R⟩
 
@@ -310,7 +308,7 @@ open LocalAlg
 variable {X₁ X₂ : Type v}
 
 /-- Build an isomorphism in the category `LocalAlg R` from a `AlgEquiv` between `Algebra`s. -/
-@[simps]
+@[simps!]
 def AlgEquiv.toLocalAlgIso
     {g₁ : CommRing X₁} {g₂ : CommRing X₂} {m₁ : Algebra R X₁} {m₂ : Algebra R X₂}
     [IsLocalRing X₁] [IsLocalRing X₂] [IsLocalHom (algebraMap R X₁)] [IsLocalHom (algebraMap R X₂)]

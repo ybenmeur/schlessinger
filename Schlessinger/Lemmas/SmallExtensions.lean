@@ -18,7 +18,7 @@ open RingHom Submodule Module
 
 variable {A B : ArtinResAlg Λ} (p : B ⟶ A) (h : Surjective p)
 
-structure IsSmallExtension : Prop where
+class IsSmallExtension : Prop where
   principal : IsPrincipal <| ker p.hom
   nonZero : ker p.hom ≠ 0
   small : maximalIdeal B * (ker p.hom) = 0
@@ -140,6 +140,29 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
       exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
   · exfalso
     exact Module.length_ne_top hn
+
+variable [IsSmallExtension p] -- [IsLocalRing Λ]
+
+lemma istorsion : Module.IsTorsionBySet B (ker p.hom) (maximalIdeal B) := by
+  rintro ⟨x, hx⟩ ⟨r, hr⟩
+  simp
+  rw [← Ideal.mem_bot, bot_eq_zero]
+  rw [← IsSmallExtension.small (p:=p)]
+  apply mul_mem_mul
+  · simp_all
+  · simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff, SetLike.coe_mem]
+
+instance : Module (ResidueField B) (ker p.hom) := (istorsion p).module
+
+variable [IsLocalRing Λ]
+
+-- #synth Algebra (ResidueField Λ) (ResidueField B)
+
+-- maybe bad
+-- noncomputable instance : Module (ResidueField Λ) (ker p.hom) :=
+  -- inferInstanceAs (Module (ResidueField Λ) (RestrictScalars (ResidueField Λ) (ResidueField B) (ker p.hom)))
+
+-- #synth Module (ResidueField Λ) (ker p.hom)
 
 end IsSmallExtension
 

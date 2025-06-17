@@ -5,7 +5,6 @@ import Schlessinger.Categories.LocalAlg
 import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.Prolimit
 import Schlessinger.Categories.Terminal
-import Schlessinger.Defs
 import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
 import Schlessinger.Defs.VectorSpace
@@ -18,6 +17,7 @@ import Schlessinger.Mathlib.Algebra.Algebra.Hom
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Algebra
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic
 import Schlessinger.Mathlib.RingTheory.AdicCompletion.IsPrecomplete
+import Schlessinger.Mathlib.RingTheory.Ideal.Quotient.Operations
 import Schlessinger.Mathlib.RingTheory.Length
 import Schlessinger.Mathlib.RingTheory.LocalRing.AlgHom.Basic
 import Schlessinger.Mathlib.RingTheory.LocalRing.FLTDefs
@@ -29,5 +29,6 @@ import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.RelativeCotangentSpace.Derivations
 import Schlessinger.RelativeCotangentSpace.MvPowerSeries
 import Schlessinger.Theorem.Defs
+import Schlessinger.Theorem.Lemmas
 import Schlessinger.Theorem.Theorem
 import Schlessinger.TrivSqZeroExt
