@@ -1,16 +1,18 @@
 import Schlessinger.IsResidueAlgebra
 import Schlessinger.Mathlib.RingTheory.Length
+import Schlessinger.Mathlib.Order.Hom.Basic
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import Mathlib.RingTheory.HopkinsLevitzki
 
 set_option linter.style.header false
 -- set_option profiler true
 
 universe u v
 
-open IsLocalRing Deformation
+open IsLocalRing
 
 namespace Deformation
 section
@@ -182,20 +184,16 @@ private noncomputable def induction_step (y : B)
     ∃ d, f d ≡ y [SMOD (filter B (n + 1))] ∧ d ≡ xₙ [SMOD (filter A n)] := by
   have h' : y - f (xₙ) ∈ (AddSubgroup.map f (filter A n).toAddSubgroup) ⊔ (filter B (n + 1)).toAddSubgroup := by
     apply h
-    change y - f xₙ ∈ (filter B n)
-    rw [← SModEq.sub_mem]
+    rw [mem_toAddSubgroup, ← SModEq.sub_mem]
     exact hk.symm
   rw [AddSubgroup.mem_sup] at h'
-  obtain ⟨a, b, c, d , e⟩ := h'
-  obtain ⟨t, ht, ha⟩ := b
-  subst ha
+  obtain ⟨a, ⟨t, ht, rfl⟩, c, d , e⟩ := h'
   refine ⟨xₙ + t, ?_, ?_⟩
-  · rw [SModEq.sub_mem]
-    rw [← Ideal.neg_mem_iff]
+  · rw [SModEq.sub_mem, ← Ideal.neg_mem_iff]
     convert d
     symm at e
     rw [sub_eq_iff_eq_add] at e
-    simp_all
+    simp only [map_add, e, AddMonoidHom.coe_coe, neg_sub]
     group
   · rw [SModEq.sub_mem, add_sub_cancel_left]
     exact ht
@@ -253,8 +251,10 @@ lemma surjective_iff_maximalIdeal_map [IsResidueAlgebra Λ B] :
   · rintro ⟨y, hy⟩
     obtain ⟨x, hx⟩ := h y
     refine ⟨⟨x, ?_⟩, ?_⟩
-    · aesop
-    · aesop
+    · subst hx
+      simp_all
+    · subst hx
+      rfl
   · intro y
     obtain ⟨a, b, c, _⟩ := decomposition Λ y
     obtain ⟨⟨x₂, _⟩, _⟩ := h ⟨b, c⟩
@@ -262,3 +262,42 @@ lemma surjective_iff_maximalIdeal_map [IsResidueAlgebra Λ B] :
     simp_all [Subtype.ext_iff]
 
 end
+
+section ideals
+
+def relIsoQuotient {R : Type*} [Ring R] (I : Ideal R)
+    [I.IsTwoSided] : Ideal (R ⧸ I) ≃o { J : Ideal R // I ≤ J } :=
+  OrderIso.trans (Ideal.relIsoOfSurjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective)
+    (OrderIso.setCongr _ _ (by rw [← RingHom.ker_eq_comap_bot, Ideal.mk_ker]))
+
+lemma isartinianring_quotient_iff_wellfounded_subtype (R : Type*) [Ring R] (I : Ideal R)
+    [I.IsTwoSided] : IsArtinianRing (R ⧸ I) ↔ WellFoundedLT { p // I ≤ p } := by
+  rw [isArtinianRing_iff, IsArtinian]
+  -- have e := Ideal.relIsoOfSurjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+  have e := relIsoQuotient I
+  -- exact ⟨fun _ ↦ e.symm.toOrderEmbedding.wellFoundedLT, fun _ ↦ e.toOrderEmbedding.wellFoundedLT⟩
+  exact e.wellFoundedLT_congr
+
+instance (R : Type*) [Ring R] (I : Ideal R)
+    [I.IsTwoSided] [IsArtinianRing (R ⧸ I)] : WellFoundedLT { p // I ≤ p } := by
+  rwa [← isartinianring_quotient_iff_wellfounded_subtype]
+
+end ideals
+
+lemma isArtinian_of_noetherian_nilpotent (X : Type*) [CommRing X] [IsLocalRing X]
+    [IsNoetherianRing X] (h : IsNilpotent (maximalIdeal X)) : IsArtinianRing X := by
+  rw [isArtinianRing_iff_isNoetherianRing_krullDimLE_zero]
+  refine ⟨inferInstance, ?_⟩
+  rw [Ring.krullDimLE_zero_iff]
+  intro I hI
+  rw [IsLocalRing.isMaximal_iff]
+  apply le_antisymm
+  · apply IsLocalRing.le_maximalIdeal
+    exact Ideal.IsPrime.ne_top hI
+  · intro x hx
+    rw [← hI.radical]
+    apply Ideal.radical_mono bot_le
+    obtain ⟨n, hn⟩ := h
+    use n
+    have : x ^ n ∈ (maximalIdeal X) ^ n := Ideal.pow_mem_pow hx _
+    simpa [hn] using this

@@ -8,12 +8,9 @@ import Schlessinger.Mathlib.RingTheory.LocalRing.FLTDefs
 set_option linter.style.header false
 
 open Function
-open scoped TensorProduct
-
-namespace Deformation
 
 variable (𝓞 : Type*)
-  [CommRing 𝓞] [IsLocalRing 𝓞]
+  [CommRing 𝓞]
 
 local notation3:max "𝓴" 𝓞 => (IsLocalRing.ResidueField 𝓞)
 
@@ -31,13 +28,14 @@ namespace IsResidueAlgebra
 
 variable [IsResidueAlgebra 𝓞 A]
 
-omit [IsLocalRing 𝓞] in
 lemma isSurjective : Surjective (algebraMap 𝓞 (𝓴 A)) := isSurjective'
 
-instance : IsResidueAlgebra 𝓞 𝓞 where
+lemma algebraMap_surjective : Surjective (algebraMap 𝓞 (𝓴 A)) := isSurjective'
+
+instance [IsLocalRing 𝓞] : IsResidueAlgebra 𝓞 𝓞 where
   isSurjective' := IsLocalRing.residue_surjective
 
-instance : IsLocalHom (algebraMap 𝓞 A) := by
+instance [IsLocalRing 𝓞] : IsLocalHom (algebraMap 𝓞 A) := by
   apply ((IsLocalRing.local_hom_TFAE _).out 0 4).mpr
   have : RingHom.ker (algebraMap 𝓞 (𝓴 A)) = IsLocalRing.maximalIdeal 𝓞 := by
     apply IsLocalRing.eq_maximalIdeal
@@ -50,18 +48,24 @@ instance : IsLocalHom (algebraMap 𝓞 A) := by
   rw [← this]
   rfl
 
-lemma surjective : Surjective (algebraMap (𝓴 𝓞) (𝓴 A)) := by
+lemma surjective [IsLocalRing 𝓞] : Surjective (algebraMap (𝓴 𝓞) (𝓴 A)) := by
   have hsurj1 := IsLocalRing.residue_surjective (R := 𝓞)
   have hsurj2 := IsResidueAlgebra.isSurjective 𝓞 A
   exact (Function.Surjective.of_comp_iff (algebraMap (𝓴 𝓞) (𝓴 A)) hsurj1).mp hsurj2
 
+lemma algebraMap_bijective [IsLocalRing 𝓞] : Bijective (algebraMap (𝓴 𝓞) (𝓴 A)) := by
+  have hsurj1 := IsLocalRing.residue_surjective (R := 𝓞)
+  have hsurj2 := IsResidueAlgebra.algebraMap_surjective 𝓞 A
+  exact ⟨(algebraMap (𝓴 𝓞) (𝓴 A)).injective,
+    (Function.Surjective.of_comp_iff (algebraMap (𝓴 𝓞) (𝓴 A)) hsurj1).mp hsurj2⟩
+
 /--
 Ring equivalence between the residue field of `𝓞` and `A`, when `[IsResidueAlgebra 𝓞 A]`
 -/
-noncomputable def ringEquiv : (𝓴 𝓞) ≃+* (𝓴 A) := RingEquiv.ofBijective
+noncomputable def ringEquiv [IsLocalRing 𝓞] : (𝓴 𝓞) ≃+* (𝓴 A) := RingEquiv.ofBijective
   (algebraMap (𝓴 𝓞) (𝓴 A)) ⟨(algebraMap (𝓴 𝓞) (𝓴 A)).injective, surjective 𝓞 A⟩
 
-noncomputable def algEquiv : (𝓴 𝓞) ≃ₐ[𝓞] (𝓴 A) where
+noncomputable def algEquiv [IsLocalRing 𝓞] : (𝓴 𝓞) ≃ₐ[𝓞] (𝓴 A) where
   __ := ringEquiv 𝓞 A
   map_mul' := by aesop
   map_add' := by aesop
@@ -71,7 +75,7 @@ variable (B : Type*) [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsLocalHom (
   (f : B →ₐ[𝓞] A) [IsLocalHom f]
 
 include f in
-omit [IsLocalRing 𝓞] [IsResidueAlgebra 𝓞 A] [IsLocalHom (algebraMap 𝓞 B)] in
+omit [IsResidueAlgebra 𝓞 A] [IsLocalHom (algebraMap 𝓞 B)] in
 variable {𝓞 A B} in
 lemma isResidueAlg_of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
   isSurjective' := by
@@ -122,7 +126,6 @@ section Relative
 
 variable {𝓞 A} {B : Type*} [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsResidueAlgebra 𝓞 B]
 
-omit [IsLocalRing 𝓞] in
 lemma of_restrictScalars [Algebra A B] [isScalarTower : IsScalarTower 𝓞 A B]
     [isLocalHom : IsLocalHom (algebraMap A B)] : IsResidueAlgebra A B where
   isSurjective' := by
@@ -147,4 +150,52 @@ end Relative
 
 end IsResidueAlgebra
 
-end Deformation
+namespace IsResidueAlgebra
+
+open IsLocalRing
+
+variable {A} [IsResidueAlgebra 𝓞 A]
+
+lemma exists_sub_mem_maximalIdeal (r : A) : ∃ a, r - algebraMap 𝓞 A a ∈ maximalIdeal _ := by
+  obtain ⟨a, ha⟩ := IsResidueAlgebra.algebraMap_surjective 𝓞 _ (residue _ r)
+  refine ⟨a, ?_⟩
+  rw [← Ideal.Quotient.eq]
+  exact ha.symm
+
+/-- For an `r : A`, this is an arbitrary choice of `x : 𝓞` such that `r ≡ x (mod 𝔪_A)`. -/
+noncomputable
+def preimage (r : A) : 𝓞 := (exists_sub_mem_maximalIdeal 𝓞 r).choose
+
+lemma preimage_spec (r : A) : r - algebraMap 𝓞 A (preimage 𝓞 r) ∈ maximalIdeal _ :=
+  (exists_sub_mem_maximalIdeal 𝓞 r).choose_spec
+
+lemma residue_preimage (r : A) : residue _ (algebraMap _ _ (preimage 𝓞 r)) = residue _ r :=
+  (Ideal.Quotient.eq.mpr (preimage_spec 𝓞 r)).symm
+
+variable [IsLocalRing 𝓞] [IsLocalHom (algebraMap 𝓞 A)] in
+lemma residue_preimage_eq_iff {r : A} {a} :
+    residue _ (preimage 𝓞 r) = a ↔ residue _ r = ResidueField.map (algebraMap 𝓞 A) a := by
+  rw [← (IsResidueAlgebra.algebraMap_bijective 𝓞 A).1.eq_iff]
+  erw [ResidueField.map_residue] -- IsLocalRing.ResidueField.instAlgebra needs a def lemma
+  rw [residue_preimage]
+  rfl
+
+variable [IsLocalRing 𝓞] [IsLocalHom (algebraMap 𝓞 A)] in
+lemma residue_preimage_map {B : Type*} [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsResidueAlgebra 𝓞 B]
+    (f : A →ₐ[𝓞] B) [IsLocalHom f] (x : A) :
+    residue _ (preimage 𝓞 x) = residue _ (preimage 𝓞 (f x)) := by
+  rw [residue_def, residue_def, Ideal.Quotient.eq.mpr]
+  simp only [mem_maximalIdeal, mem_nonunits_iff]
+  rw [← isUnit_map_iff (algebraMap 𝓞 A)]
+  rw [← isUnit_map_iff f]
+  simp only [← mem_maximalIdeal, ← mem_nonunits_iff]
+  have hx := preimage_spec 𝓞 x
+  simp only [mem_maximalIdeal, mem_nonunits_iff] at hx
+  rw [← isUnit_map_iff f] at hx
+  simp only [← mem_maximalIdeal, ← mem_nonunits_iff] at hx
+  rw [map_sub] at hx
+  have hfx := preimage_spec 𝓞 (f x)
+  convert Ideal.sub_mem _ hfx hx
+  simp
+
+end IsResidueAlgebra

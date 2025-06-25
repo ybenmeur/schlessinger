@@ -22,7 +22,8 @@ noncomputable abbrev smooth_def_maps {A B : ArtinResAlg Λ} (f : B ⟶ A) :
 variable {F G} in
 /-- a natural transformation `F ⟹ G` is smooth if for any surjective `B ⟶ A` in `ArtinResidueAlg`
 the induced morphism `F B ⟶ F A ⨯_G(A) G B` is surjective -/
-def IsSmooth := ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A), Surjective f → Surjective (smooth_def_maps η f)
+def IsSmooth := ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
+  Surjective f.hom → Surjective (smooth_def_maps η f)
 
 @[simp]
 def pullbackObj_lift {X Y Z : Type w} {f : X ⟶ Z}
@@ -77,23 +78,17 @@ lemma smooth_def_map_surj_iff {A B : ArtinResAlg Λ} (f : B ⟶ A) :
 
 variable [IsLocalRing Λ]
 
--- move this to ArtinResAlg, maybe add lemmas(?)
--- actually this lemma should be generalized to FullSubcategory i think
--- no actually FullSubcategory needs to be refactored to not have defeq abuse
--- then it would work with CategoryTheory.Functor.FullyFaithful.isIso_of_isIso_map
-instance {B A : ArtinResAlg Λ} (f : B ⟶ A) [h : IsIso (C:=LocalAlg Λ) f] : IsIso f := ⟨h.out⟩
-
 variable {F G} in
 /-- it is enough to check the condition on small extensions -/
 lemma isSmooth_iff : IsSmooth η ↔ ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
-    Surjective f → IsSmallExtension f → Surjective (smooth_def_maps η f) := by
+    Surjective f.hom → IsSmallExtension f → Surjective (smooth_def_maps η f) := by
   constructor
   · tauto
   · intro h B A f surj
     rw [smooth_def_map_surj_iff]
     refine IsSmallExtension.smallext_induction f surj ?_ ?_
     · intro A₁ A₂ q a x y hxy
-      apply LocalAlg.isIso_of_bijective at a
+      apply ArtinResAlg.isIso_of_bijective at a
       use (asIso (F.map q)).inv x
       constructor
       · have := IsIso.inv_hom_id (F.map q)
@@ -114,24 +109,21 @@ lemma isSmooth_iff : IsSmooth η ↔ ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
       use z
       simp_all
 
-lemma terminal_from_eq_residue {A : ArtinResAlg.{u, u} Λ} :
+lemma terminal_from_eq_residue {A : ArtinResAlg Λ} :
     (terminal.from A) =
-    (residuehom Λ A) ≫ (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).inv :=
+    (residuehom_artin Λ A) ≫ (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).inv :=
   terminal.hom_ext _ _
 
 -- quite bad
-lemma surjective_terminal_from {A : ArtinResAlg.{u, u} Λ} : Surjective (terminal.from A) := by
+lemma surjective_terminal_from {A : ArtinResAlg Λ} : Surjective (terminal.from A).hom := by
   rw [terminal_from_eq_residue]
-  simp only [LocalAlg.hom_comp, LocalAlg.coe_of,
-    AlgHom.coe_comp, AlgHom.coe_restrictScalars']
   apply Surjective.comp _ IsLocalRing.residue_surjective
-  let e' := ((ObjectProperty.ι (isArtinResAlg' (Λ:=Λ))).mapIso
-    (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A))).localAlgIsoToAlgEquiv
+  let e' := (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).ArtintoAlgEquiv
   exact (e'.symm.surjective)
 
 lemma surj_of_smooth [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
     [PreservesLimit (Functor.empty.{0} _) G] (h : IsSmooth η)
-    {A : ArtinResAlg.{u, u} Λ} : Surjective (η.app A) := by
+    {A : ArtinResAlg Λ} : Surjective (η.app A) := by
   rw [IsSmooth] at h
   specialize h (terminal.from A) surjective_terminal_from
   rw [smooth_def_map_surj_iff] at h
@@ -148,5 +140,5 @@ lemma surj_of_smooth [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
 -- no easy i think
 -- lemma surj_of_smooth_completion [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
 --     [PreservesLimit (Functor.empty.{0} _) G] (h : IsSmooth η)
---     {A : ProArtinResAlg.{u, u} Λ} : Surjective (η.completion.app A) := by
+--     {A : ProArtinResAlg Λ} : Surjective (η.completion.app A) := by
 --   sorry

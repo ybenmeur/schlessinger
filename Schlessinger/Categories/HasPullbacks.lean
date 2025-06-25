@@ -1,4 +1,5 @@
 import Schlessinger.Categories.ArtinResAlg
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 
 /-! ## `ArtinResAlg` has pullbacks -/
 -- set_option profiler true
@@ -10,9 +11,9 @@ open CategoryTheory IsLocalRing Deformation Limits
 variable {Λ : Type u} [CommRing Λ]
 
 
-variable {X : Type v} [CommRing X] [Algebra Λ X]
-variable {Y : Type v} [CommRing Y] [Algebra Λ Y]
-variable {Z : Type v} [CommRing Z] [Algebra Λ Z]
+variable {X : Type u} [CommRing X] [Algebra Λ X]
+variable {Y : Type u} [CommRing Y] [Algebra Λ Y]
+variable {Z : Type u} [CommRing Z] [Algebra Λ Z]
 variable (f : X →ₐ[Λ] Z) (g : Y →ₐ[Λ] Z)
 
 @[simps]
@@ -87,7 +88,7 @@ instance isLocalHom_fst : IsLocalHom (pullbackSubalgebra_fst f g) where
 instance isLocalHom_snd : IsLocalHom (pullbackSubalgebra_snd f g) where
   map_nonunit := by simp [isunit_iff_fst_pullback, isunit_iff_pullback]
 
-variable [isArtinResAlg Λ X] [isArtinResAlg Λ Y] [isArtinResAlg Λ Z]
+variable [IsArtinResAlg Λ X] [IsArtinResAlg Λ Y] [IsArtinResAlg Λ Z]
 
 instance : IsResidueAlgebra Λ (pullbackSubalgebra f g) :=
   IsResidueAlgebra.isResidueAlg_of_localHom (pullbackSubalgebra_fst f g)
@@ -103,29 +104,44 @@ instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
 ----- why slow
 -- @[simps!]
 def pullbackinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : ArtinResAlg Λ :=
-  @ArtinResAlg.of Λ _ ↥(pullbackSubalgebra f.toAlgHom g.toAlgHom) _ _ _ _
-    (instIsArtinianPullback f.toAlgHom g.toAlgHom) _
+  ArtinResAlg.of Λ ↥(pullbackSubalgebra f.hom g.hom)
 
 def fstinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ X :=
-  LocalAlg.ofHom' (pullbackSubalgebra_fst f.toAlgHom g.toAlgHom) (isLocalHom_fst f.toAlgHom g.toAlgHom)
+  ArtinResAlg.ofHom (pullbackSubalgebra_fst f.hom g.hom)
+
+@[simp]
+lemma fstinC_apply {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (x : pullbackinC f g) :
+    (fstinC _ _).hom x = x.val.1 := rfl
 
 def sndinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ Y :=
-  LocalAlg.ofHom' (pullbackSubalgebra_snd f.toAlgHom g.toAlgHom) (isLocalHom_snd f.toAlgHom g.toAlgHom)
+  ArtinResAlg.ofHom (pullbackSubalgebra_snd f.hom g.hom)
+
+@[simp]
+lemma sndinC_apply {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (x : pullbackinC f g) :
+    (sndinC _ _).hom x = x.val.2 := rfl
 
 def pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : PullbackCone f g :=
   PullbackCone.mk (fstinC f g) (sndinC f g) <| by
-  apply LocalAlg.hom_ext
   ext
   apply pullbackprop
 
 @[simps!]
 def lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g) :
-    s.pt →ₐ[Λ] (pullbackSubalgebra f.toAlgHom g.toAlgHom) :=
-  ((PullbackCone.fst s).toAlgHom.prod (PullbackCone.snd s).toAlgHom).codRestrict _ <| by
+    s.pt →ₐ[Λ] (pullbackSubalgebra f.hom g.hom) :=
+  ((PullbackCone.fst s).hom.prod (PullbackCone.snd s).hom).codRestrict _ <| by
     intro x
     have := PullbackCone.condition s
-    apply_fun (LocalAlg.Hom.toAlgHom · x) at this
+    apply_fun (ArtinResAlg.Hom.hom · x) at this
     exact this
+
+@[simp]
+lemma fstinC_lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g)
+    (x : s.pt) : (fstinC _ _).hom (lift_alghom s x) = s.fst.hom x := rfl
+
+@[simp]
+lemma sndinC_lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g)
+    (x : s.pt) : (sndinC _ _).hom (lift_alghom s x) = s.snd.hom x := rfl
+
 
 -- instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (s : PullbackCone f g) :
 --     IsLocalHom (lift_alghom s) where
@@ -133,20 +149,56 @@ def lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : Pullba
 
 -- this is so slow....
 -- set_option profiler true
+
+def pullbackinC_lift {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g) :
+    s.pt ⟶ (pullbackinC f g) := ArtinResAlg.ofHom (lift_alghom s)
+
 def isLimit_pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
     IsLimit (pullbackConeinC f g) :=
-  PullbackCone.IsLimit.mk _ (LocalAlg.ofHom <| lift_alghom ·) (by rfl_cat) (by rfl_cat) <| by
+  PullbackCone.IsLimit.mk _ pullbackinC_lift (by rfl_cat) (by rfl_cat) <| by
   intro s m h1 h2
   ext x
-  apply_fun (LocalAlg.Hom.toAlgHom · x) at h1 h2
+  apply_fun (ArtinResAlg.Hom.hom · x) at h1 h2
   simp at h1 h2
-  simp
-  simp only [pullbackinC, carrier_obj_of]
+  simp only [pullbackinC]
   ext
-  · simp [← h1]
+  · simp [← h1, pullbackinC_lift]
     rfl
-  · simp [← h2]
+  · simp [← h2, pullbackinC_lift]
     rfl
+
+@[simp]
+lemma pullbackConeinC_lift {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (s : PullbackCone f g) :
+    (isLimit_pullbackConeinC f g).lift s = pullbackinC_lift s := rfl
+
+@[simp]
+lemma pullbackConeinC_fst {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} :
+    (pullbackConeinC f g).fst = fstinC _ _ := rfl
+
+@[simp]
+lemma pullbackConeinC_snd {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} :
+    (pullbackConeinC f g).snd = sndinC _ _ := rfl
+
+@[simp]
+lemma pullbackinC_lift_fstinC {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (s : PullbackCone f g) :
+    pullbackinC_lift s ≫ fstinC _ _ = s.fst := rfl
+
+@[simp]
+lemma pullbackinC_lift_fstinC_apply {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (s : PullbackCone f g) (x : s.pt) :
+    (fstinC _ _).hom ((pullbackinC_lift s).hom x)  = s.fst.hom x := rfl
+
+@[simp]
+lemma pullbackinC_lift_sndinC {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (s : PullbackCone f g) :
+    pullbackinC_lift s ≫ sndinC _ _ = s.snd := rfl
+
+@[simp]
+lemma pullbackinC_lift_sndinC_apply {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (s : PullbackCone f g) (x : s.pt) :
+    (sndinC _ _).hom ((pullbackinC_lift s).hom x)  = s.snd.hom x := rfl
 
 instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g := by
   refine HasLimit.mk ?_

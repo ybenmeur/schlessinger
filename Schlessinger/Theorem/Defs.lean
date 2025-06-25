@@ -1,6 +1,6 @@
 import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
-import Schlessinger.Defs.VectorSpace
+import Schlessinger.Categories.Products
 
 set_option linter.style.header false
 -- set_option profiler true
@@ -65,7 +65,7 @@ def Prorepresents (x : Procouple F) := IsIso (nattrans_of F x.2)
 
 variable [IsLocalRing Λ] [IsNoetherianRing Λ]
 
-noncomputable abbrev dualNumber_C : ArtinResAlg Λ := tsze_C Λ k
+noncomputable abbrev dualNumber_C : ArtinResAlg Λ := tsze_C Λ (.of _ k)
 
 /-- the *tangent space* of a functor `F` is `F(k[ε])` where `k[ε]` is the ring of dual numbers over
 the residue field `k` of `Λ` (i.e. `ε² = 0`).
@@ -87,14 +87,10 @@ def H1 := ∀ (A A' A'' : ArtinResAlg Λ) (f : A' ⟶ A) (g : A'' ⟶ A),
 def residuefield_in_C : ArtinResAlg Λ := .of Λ (ResidueField Λ)
 
 class H2 : Prop where
-  cond : ∀ (A' : ArtinResAlg Λ) (f : A' ⟶ residuefield_in_C),
-    IsIso (pullbackComparison F f (prhom Λ k))
+  cond : ∀ (A' : ArtinResAlg Λ) (f : A' ⟶ ArtinResAlg.residueField),
+    IsIso (pullbackComparison F f (ArtinResAlg.toResidueField dualNumber_C))
 
-instance [H2 F] : lemcondition F := sorry
-
-local instance (M : Type u) [i1 : AddCommGroup M] [i2 : Module Λ M] [i5 : Module k M]
-    [i6 : Module kᵐᵒᵖ M] [i7 : IsCentralScalar k M] [i8 : IsScalarTower Λ k M]
-    [i9 : Module.Finite Λ M] : lotsofthings Λ M := ⟨⟩
+instance [H2 F] : PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F) := sorry
 
 noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
 
