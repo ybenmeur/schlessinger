@@ -144,6 +144,26 @@ noncomputable def prodiso (X Y : ArtinResAlg Λ) :
     prod X Y ≅ pullbackproduct X Y :=
   limit.isoLimitCone ⟨_, islimitproduct X Y⟩
 
+variable {Λ} in
+lemma product_toResidueField (X Y : ArtinResAlg Λ) :
+    fstinC (toResidueField X) (toResidueField Y) ≫ toResidueField X =
+    sndinC _ _ ≫ toResidueField Y := Subsingleton.elim _ _
+
+variable {Λ} in
+lemma product_residue {X Y : ArtinResAlg Λ} (x : pullbackproduct X Y) :
+    (toResidueField X).hom x.val.1 = (toResidueField Y).hom x.val.2 := by
+  simpa using congr($(product_toResidueField X Y).hom x)
+
+variable {Λ} in
+lemma product_toResidueField1 (X Y : ArtinResAlg Λ) :
+    toResidueField (pullbackproduct X Y) =
+    fstinC _ _ ≫ toResidueField X := Subsingleton.elim _ _
+
+variable {Λ} in
+lemma product_residue1 {X Y : ArtinResAlg Λ} (x : pullbackproduct X Y) :
+    (toResidueField _).hom x = (toResidueField X).hom x.val.1 := by
+  simpa using congr($(product_toResidueField1 X Y).hom x)
+
 local notation "tsze" => TrivSqZeroExt
 variable (M N : FGModuleCat (ResidueField Λ))
 -- variable [AddCommGroup M] [AddCommGroup N]
@@ -165,6 +185,14 @@ scoped instance : IsCentralScalar k M := Commutative.RightModule.instIsCentralSc
 -- variable [Module.Finite (ResidueField Λ) M] [Module.Finite (ResidueField Λ) N]
 
 noncomputable def tsze_C : ArtinResAlg Λ := .of Λ (tsze k M)
+
+@[simps!]
+def tsze_C_fst : tsze_C Λ M ⟶ residueField := ofHom (fstHom _ _ _)
+
+lemma tsze_C_fst_hom : tsze_C_fst Λ M = toResidueField _:= Subsingleton.elim _ _
+
+lemma tsze_fst_eq_residue (x : tsze_C Λ M) : x.fst = (toResidueField _).hom x := by
+  simpa using congr($(tsze_C_fst_hom Λ M).hom x)
 
 variable {Λ M N} in
 noncomputable def tsze_C_map (f : M →ₗ[k] N) : tsze_C Λ M ⟶ tsze_C Λ N :=
@@ -249,7 +277,25 @@ noncomputable def tsze_prod_limit : IsLimit (tsze_prod_cone Λ M N) := by
 
 variable (F : ArtinResAlg Λ ⥤ Type u) [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
 
-instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor (Λ:=Λ)) := sorry
+noncomputable def iso_terminal : tsze_C Λ (FGModuleCat.of k PUnit.{u + 1}) ≅ residueField := by
+  apply ArtinResAlg.ofEquiv
+  apply AlgEquiv.ofBijective (fstHom _ _ _)
+  constructor
+  · intro x y hxy
+    ext
+    · simpa using hxy
+    · rfl
+  · intro y
+    use ⟨y, PUnit.unit⟩
+    simp
+
+instance : PreservesLimit (Functor.empty.{0} (FGModuleCat k)) tsze_functor := by
+  apply preservesLimit_of_preserves_limit_cone isZero_zero.isTerminal
+  apply (isLimitMapConeEmptyConeEquiv _ _).symm _
+  exact IsTerminal.ofIso isTerminalResidueField (iso_terminal Λ).symm
+
+instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor (Λ:=Λ)) :=
+  preservesLimitsOfShape_pempty_of_preservesTerminal tsze_functor
 
 instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) F :=
   CategoryTheory.Limits.preservesLimitsOfShape_pempty_of_preservesTerminal _
