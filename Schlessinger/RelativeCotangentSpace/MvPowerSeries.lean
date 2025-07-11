@@ -125,7 +125,7 @@ noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze
       next i =>
       rw [coeff_single_out _ 1]
       · have : ¬ (single i 1 = 0) := by aesop
-        simp_all only [coeff_one, this, ite_false, map_zero]
+        simp_all only [coeff_one, ite_false, map_zero]
       · simp
   map_mul' := by
     intro x y
@@ -158,7 +158,7 @@ noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze
       next i =>
       rw [coeff_single_out _ 0]
       · have : ¬ (single i 1 = 0) := by aesop
-        simp_all only [coeff_one, this, ite_false, map_zero]
+        simp_all only [map_zero]
       · simp
   map_add' := by
     intro x y
@@ -177,8 +177,7 @@ noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze
     · rw [coeff_0_out _ (algebraMap _ _ a)]
       · simp [constantCoeff_C, algebraMap_apply, algebraMap_eq_inl']
       · simp
-    · simp only [snd_add, snd_inl, snd_inr, Pi.add_apply,
-        Pi.zero_apply, zero_add, snd_zero]
+    · simp only [snd_add, snd_inl, snd_inr, Pi.add_apply, Pi.zero_apply, zero_add]
       next i =>
       rw [coeff_single_out _ (algebraMap _ _ a)]
       · simp [coeff_C, algebraMap_apply, algebraMap_eq_inl']

@@ -1,6 +1,7 @@
 -- import Schlessinger.Defs
 import Schlessinger.Lemmas.Lemma11
 import Schlessinger.Lemmas.SmallExtensions
+import Schlessinger.Categories.Quotient
 
 /-! def of IsEssential and lemma 1.4 -/
 
@@ -63,7 +64,7 @@ instance : IsLocalHom (C h t).val where
         ext
         simp [← map_mul, b]
       apply isUnit_of_map_unit (algebraMap Λ B)
-      simp_all only [← not_mem_maximalIdeal]
+      simp_all only [← notMem_maximalIdeal]
       intro hc
       apply hfa
       simp only [Subalgebra.coe_val, ← da]
@@ -92,10 +93,6 @@ instance : IsArtinianRing (C h t) := by
   apply ne_top_of_le_ne_top _ (length_le_of_tower Λ _ _)
   apply length_C_lt_top
 
-lemma length_residueField : -- generalise
-    length (ResidueField Λ) (relativeCotangentSpace Λ A) = length Λ (relativeCotangentSpace Λ A) := by
-  apply length_eq
-
 lemma length_relcotan_le_length : length (ResidueField Λ) (relativeCotangentSpace Λ A) ≤ length Λ A := by -- generalise to A unbundled
   apply le_trans (length_le_of_tower Λ _ _)
   apply le_trans (length_le_of_surjective ((Submodule.mkQ _).restrictScalars Λ) _)
@@ -113,9 +110,11 @@ instance : Module.Finite (ResidueField Λ) (relativeCotangentSpace Λ A) := by -
   apply Module.finite_of_rank_eq_nat (Cardinal.cast_toNat_of_lt_aleph0 _).symm
   simpa [Module.length_eq_rank] using length_relcotan_ne_top
 
-@[simp]
-theorem Submodule.Quotient.mk_out {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (p : Submodule R M) (x : M ⧸ p) : mk x.out = x := Quotient.out_eq x
+-- #check Submodule.Quotient.mk_out
+-- this exact lemma was added to mathlib (not by me)
+-- @[simp]
+-- theorem Submodule.Quotient.mk_out {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+--     (p : Submodule R M) (x : M ⧸ p) : mk x.out = x := Quotient.out_eq x
 
 include h t in
 lemma surj_p_comp_val : Surjective (p.hom.comp (C h t).val) := by
@@ -265,7 +264,7 @@ lemma smallextnotinj : IsSmallExtension p → ¬ Injective p.hom := by
   tauto
 
 include h in
-lemma lem14ii (hsmall : IsSmallExtension p) : ¬IsEssential p ↔ IsSplitEpi p := by
+lemma lem14ii [hsmall : IsSmallExtension p] : ¬IsEssential p ↔ IsSplitEpi p := by
   constructor <;> intro h'
   · simp [IsEssential] at h'
     obtain ⟨C, q, h1, h2⟩ := h'
@@ -307,3 +306,23 @@ lemma lem14ii (hsmall : IsSmallExtension p) : ¬IsEssential p ↔ IsSplitEpi p :
     apply smallextnotinj hsmall
     have : Injective (s ≫ p).hom := by rw [hs]; exact fun ⦃a₁ a₂⦄ a ↦ a
     exact Injective.of_comp_right this hc
+
+section ProArtin
+
+omit [IsLocalRing Λ] in
+lemma proArtin_hom_surj {C : ProArtinResAlg Λ} (essen : IsEssential p)
+    (q : C ⟶ inclusionFunctor.obj B) (h : Surjective (q ≫ inclusionFunctor.map p).hom) :
+    Surjective q.hom := by
+  rw [← proartin_to_artin_fac_comp q] at h ⊢
+  simp only [inclusionFunctor_obj_carrier, Category.assoc, ProArtinResAlg.hom_comp,
+    inclusionFunctor_map_hom, AlgHom.coe_comp] at h
+  apply Surjective.of_comp at h
+  rw [← AlgHom.coe_comp, ← ArtinResAlg.hom_comp] at h
+  apply essen at h
+  simp
+  apply Surjective.comp
+  · exact h
+  · have := quotInC_ker_to_artin q
+    apply proartin_quot_mk_surjective
+
+end ProArtin

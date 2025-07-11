@@ -5,6 +5,8 @@ set_option linter.style.header false
 
 universe u v
 
+namespace Deformation
+
 variable {Λ : Type*} [CommRing Λ]
 variable (A : Type*) [CommRing A] [Algebra Λ A] [IsLocalRing A]
 
@@ -148,7 +150,7 @@ def prolimit_map_lin : Prolimit A →ₗ[Λ] Prolimit B where
     rfl
 
 @[simps!]
-def _root_.AlgHom.prolimit : Prolimit A →ₐ[Λ] Prolimit B :=
+noncomputable def _root_.AlgHom.prolimit : Prolimit A →ₐ[Λ] Prolimit B :=
   .ofLinearMap (prolimit_map_lin f) (by ext; simp) (fun _ _ ↦ by ext; simp)
 
 -- im not sure if this is true actually (i want ← ...)

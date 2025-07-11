@@ -149,7 +149,6 @@ noncomputable def dual_relcotan_equiv_deriv_inv (f : Derivation Λ X (ResidueFie
       simp_all
       have : (Quotient.out (x + y)) - (Quotient.out x) - (Quotient.out y) ∈ denom Λ X := by
         simp [← Submodule.Quotient.mk_eq_zero]
-        simp [← Submodule.Quotient.mk''_eq_mk, Quotient.out_eq']
       simp_all
     map_smul' r x := by
       obtain ⟨r, _, _⟩ := IsResidueAlgebra.isSurjective Λ X r
@@ -162,7 +161,6 @@ noncomputable def dual_relcotan_equiv_deriv_inv (f : Derivation Λ X (ResidueFie
       simp_all
       have : (Quotient.out ((algebraMap Λ (ResidueField X)) r • x)) - r • (Quotient.out x) ∈ denom Λ X := by
         simp [← Submodule.Quotient.mk_eq_zero]
-        simp [← Submodule.Quotient.mk''_eq_mk, Quotient.out_eq']
       simp_all
 
 noncomputable def dual_relcotan_equiv_deriv :

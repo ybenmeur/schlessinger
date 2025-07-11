@@ -10,15 +10,9 @@ namespace Deformation
 
 variable (Λ : Type u) [CommRing Λ]
 
--- /-- A local proartinian algebra is a topological ring that is local and proartinian,
--- and that the induced map on the residue fields is bijective. -/
--- class IsLocalProartinianAlgebra
---     (R : Type u) [CommRing R] [TopologicalSpace R] [Algebra Λ R] : Prop extends
---   IsTopologicalRing R, IsLocalRing R, IsProartinian R,
---   IsLocalHom (algebraMap Λ R), IsResidueAlgebra Λ R
-
 variable (X : Type u) [CommRing X] [Algebra Λ X]
 
+/-! Class of Artinian local `Λ`-algebras having same residue field as `Λ`. -/
 class IsArtinResAlg : Prop extends IsLocalRing X, IsArtinianRing X, IsResidueAlgebra Λ X,
   IsLocalHom (algebraMap Λ X)
 
@@ -132,32 +126,8 @@ def ofEquiv (e : X ≃ₐ[Λ] Y) : of Λ X ≅ of Λ Y where
 def _root_.CategoryTheory.Iso.ArtintoAlgEquiv (i : A ≅ B) : A ≃ₐ[Λ] B where
   __ := i.hom.hom
   invFun := i.inv.hom
-  left_inv _ := by simp [← hom_comp, ← comp_apply]
-  right_inv _ := by simp [← hom_comp, ← comp_apply]
-
--- section self
-
--- variable [IsLocalRing Λ] [IsNoetherianRing Λ]
-
--- -- /-- `Λ` as a proartinian local algebra. -/
--- -- def self : 𝓒 Λ where
--- --   carrier := Λ
--- --   isArtinResAlg := sorry
-
--- -- /-- The structure map of a proartinian local algebra as a morphism in the category. -/
--- -- def fromSelf (R : ArtinResAlg Λ) : self ⟶ R where
--- --   hom := Algebra.ofId _ _
-
--- -- instance (R : ArtinResAlg Λ) : Unique (self ⟶ R) := by
--- --   refine ⟨⟨fromSelf R⟩, fun f ↦ ?_⟩
--- --   ext : 1
--- --   apply AlgHom.coe_inj.mp
--- --   ext
-
--- -- /-- `Λ` is initial in `ArtinResAlg`. -/
--- -- def isInitialSelf : IsInitial (self (Λ := Λ)) := .ofUnique _
-
--- end self
+  left_inv _ := by simp [← comp_apply]
+  right_inv _ := by simp [← comp_apply]
 
 section residueField
 
@@ -205,6 +175,7 @@ def isTerminalResidueField : IsTerminal (residueField (Λ := Λ)) := .ofUnique _
 
 end residueField
 
+/-! A bijective morphism defines an isomorphism. -/
 noncomputable def iso_of_bijective
     {X Y : ArtinResAlg Λ} (f : X ⟶ Y) (h : Function.Bijective f.hom) : X ≅ Y :=
   ArtinResAlg.ofEquiv (AlgEquiv.ofBijective f.hom h)
@@ -224,16 +195,18 @@ lemma isIso_iff_bijective {X Y : ArtinResAlg Λ} (f : X ⟶ Y) :
   ⟨fun _ ↦ (asIso f).ArtintoAlgEquiv.bijective, fun h ↦ isIso_of_bijective f h⟩
 
 omit [IsLocalHom (algebraMap Λ X)] in
-lemma isArtinianNoethrianModule [IsArtinResAlg Λ X] [IsLocalRing Λ] :
+lemma isArtinianNoethrianModule [IsLocalRing Λ] :
     IsNoetherian Λ X ∧ IsArtinian Λ X := by
   rw [← isFiniteLength_iff_isNoetherian_isArtinian, ← Module.length_ne_top_iff,
     ← length_eq Λ X, Module.length_ne_top_iff, ← isArtinianRing_iff_isFiniteLength]
   infer_instance
 
-instance [IsArtinResAlg Λ X] [IsLocalRing Λ] : IsArtinian Λ X :=
+omit [IsLocalHom (algebraMap Λ X)] in
+instance [IsLocalRing Λ] : IsArtinian Λ X :=
   isArtinianNoethrianModule.2
 
-instance [IsArtinResAlg Λ X] [IsLocalRing Λ] : IsNoetherian Λ X :=
+omit [IsLocalHom (algebraMap Λ X)] in
+instance [IsLocalRing Λ] : IsNoetherian Λ X :=
   isArtinianNoethrianModule.1
 
 end ArtinResAlg

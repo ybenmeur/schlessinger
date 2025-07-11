@@ -23,10 +23,12 @@ instance : IsLocalHom (algebraMap Λ (ResidueField Y)) := by
   infer_instance
 
 @[simp]
+noncomputable
 def residuehom_artin (Y : ArtinResAlg Λ) : Y ⟶ (ArtinResAlg.of Λ (ResidueField Y)) :=
   ArtinResAlg.ofHom ((AlgHom.restrictScalars Λ (Algebra.ofId Y (ResidueField Y))))
 
 @[simp]
+noncomputable
 def residuehom_proartin (Y : ProArtinResAlg Λ) : Y ⟶ (ProArtinResAlg.of Λ (ResidueField Y)) :=
   ProArtinResAlg.ofHom ((AlgHom.restrictScalars Λ (Algebra.ofId Y (ResidueField Y))))
 
@@ -52,7 +54,6 @@ noncomputable def isTerminal_residueField_proartin' (Y : ProArtinResAlg Λ) :
     IsTerminal (ProArtinResAlg.of Λ (ResidueField Y)) :=
   .ofIso isTerminal_residueField_proartin (residuefieldiso_proartin _ _)
 
--- "another" universe issue...
 instance : HasTerminal (ArtinResAlg Λ) := isTerminal_residueField_artin.hasTerminal
 instance : HasTerminal (ProArtinResAlg Λ) := isTerminal_residueField_proartin.hasTerminal
 

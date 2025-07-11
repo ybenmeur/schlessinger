@@ -74,8 +74,7 @@ lemma subtype_zero (R : Type*) [Ring R] (I : Ideal R) (h) : ⟨0, h⟩ = (0 : I)
 noncomputable def hom2_alghom : pullbackinC p p →ₐ[Λ] tsze_C Λ (I p) where
   toFun x := inl ((toResidueField _).hom x) +
     inr ⟨(sndinC _ _).hom x - (fstinC _ _).hom x, mem_kerp p x⟩
-  map_one' := by simp only [map_one, inl_one, sndinC_apply, OneMemClass.coe_one, Prod.snd_one,
-    fstinC_apply, Prod.fst_one, sub_self, subtype_zero, inr_zero, add_zero]
+  map_one' := by simp only [map_one, inl_one, sub_self, subtype_zero, inr_zero, add_zero]
   map_mul' x y := by
     simp only [map_mul, sndinC_apply, fstinC_apply, tsze_C, to_residueField_apply]
     simp only [residueField]
@@ -91,10 +90,9 @@ noncomputable def hom2_alghom : pullbackinC p p →ₐ[Λ] tsze_C Λ (I p) where
     simp only [residueField_smul, preimage_smul]
     simp only [fstinC_apply, SetLike.mk_smul_mk, smul_eq_mul, sndinC_apply]
     ring
-  map_zero' := by simp only [map_zero, inl_zero, sndinC_apply, ZeroMemClass.coe_zero, Prod.snd_zero,
-    fstinC_apply, Prod.fst_zero, sub_self, subtype_zero, inr_zero, add_zero]
+  map_zero' := by simp only [map_zero, inl_zero, sub_self, subtype_zero, inr_zero, add_zero]
   map_add' x y := by
-    simp only [map_add, tsze_C, inl_add, inr_add]
+    simp only [map_add, tsze_C, inl_add]
     ext
     · simp only [sndinC_apply, fstinC_apply, fst_add, fst_inl, fst_inr, add_zero]
     · simp only [I, FGModuleCat.of_carrier, sndinC_apply, fstinC_apply, snd_add, snd_inl, add_zero,
@@ -141,7 +139,7 @@ noncomputable def inv2_alghom : pullbackproduct B (tsze_C Λ (I p)) →ₐ[Λ] B
     · apply IsLocalRing.le_maximalIdeal (ker_ne_top p.hom)
       apply Submodule.coe_mem
     · apply Submodule.coe_mem
-  map_zero' := by simp only [map_zero, sndHom_apply, snd_zero, ZeroMemClass.coe_zero, add_zero]
+  map_zero' := by simp only [map_zero, ZeroMemClass.coe_zero, add_zero]
   map_add' x y := by
     simp only [map_add, sndHom_apply, fstinC_apply, sndinC_apply]
     simp only [tsze_C, I, FGModuleCat.of_carrier, Submodule.coe_add]
@@ -183,8 +181,8 @@ noncomputable def iso : pullbackinC p p ≅ pullbackproduct B (tsze_C Λ (I p)) 
       rfl
     · ext x
       obtain ⟨x, hx⟩ := x
-      simp [hom, inv, inv2, hom1, hom2, -fstinC_apply, -sndinC_apply]
-      simp [hom2, hom2_alghom, I, tsze_C]
+      simp [hom, inv, inv2, hom1, hom2]
+      simp [hom2_alghom, I, tsze_C]
   inv_hom_id := by
     apply Limits.BinaryFan.IsLimit.hom_ext (islimitproduct _ _)
     · ext
@@ -194,14 +192,12 @@ noncomputable def iso : pullbackinC p p ≅ pullbackproduct B (tsze_C Λ (I p)) 
     · simp [hom, inv, hom1, hom2, inv1, inv2]
       ext x
       refine TrivSqZeroExt.ext ?_ ?_
-      · simp [hom, inv, hom1, hom2, productcone]
-        simp [tsze_C, hom2_alghom]
+      · simp [tsze_C, hom2_alghom]
         rw [← ArtinResAlg.comp_apply, to_residueField_apply]
         rw [trivsqfst]
         erw [← ArtinResAlg.comp_apply]
         rw [to_residueField_apply]
-      · simp [hom, inv, hom1, hom2, productcone, inv1, inv2]
-        simp [tsze_C, hom2_alghom, I]
+      · simp [tsze_C, hom2_alghom, I]
         refine Subtype.ext ?_
         -- change x.val.1 + x.val.2.2.val - x.val.1 = x.val.2.2.val
         exact add_sub_cancel_left x.val.1 x.val.2.2.val

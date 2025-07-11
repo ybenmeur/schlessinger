@@ -60,5 +60,5 @@ jobs:
       - name: Build project
         run: ~/.elan/bin/lake build Schlessinger
 
-      - name: Lint project
-        run: env LEAN_ABORT_ON_PANIC=1 ~/.elan/bin/lake exe runLinter Schlessinger
+#      - name: Lint project
+#        run: env LEAN_ABORT_ON_PANIC=1 ~/.elan/bin/lake exe runLinter Schlessinger

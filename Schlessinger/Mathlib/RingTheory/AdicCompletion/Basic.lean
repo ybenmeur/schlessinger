@@ -29,7 +29,7 @@ theorem isHausdorff_iff_of_injective : IsHausdorff I M ↔ Function.Injective (o
   intro x hx
   apply h
   ext n
-  simp only [map_zero, of_apply, mkQ_apply, val_zero, Pi.zero_apply]
+  simp only [of_apply, mkQ_apply, val_zero, Pi.zero_apply]
   exact hx n
 
 theorem of_surjective [h : IsPrecomplete I M] : Function.Surjective (of I M) := by
@@ -73,7 +73,7 @@ theorem isPrecomplete [h : IsPrecomplete I M] (e : M ≃ₗ[R] N) : IsPrecomplet
     simp_all [g]
   obtain ⟨l, hl⟩ := h this
   use e l
-  have (n) := SModEq.map (hl n) e.toLinearMap
+  have (n : ℕ) := SModEq.map (hl n) e.toLinearMap
   simp_all [g]
 
 end LinearEquiv
@@ -87,7 +87,7 @@ theorem isPrecomplete [h' : IsPrecomplete I R] (e : R ≃+* S) (h : I.map e = J)
     IsPrecomplete J S := by
   simp_all only [isPrecomplete_iff, smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
   intro f hf
-  have (n) : (I ^ n).mapHom e = (I.mapHom e) ^ n := RingHom.map_pow (Ideal.mapHom e) I n
+  have (n : ℕ) : (I ^ n).mapHom e = (I.mapHom e) ^ n := RingHom.map_pow (Ideal.mapHom e) I n
   simp_all only [Ideal.mapHom_apply]
   simp_rw [← this, ← Ideal.symm_apply_mem_of_equiv_iff] at hf ⊢
   specialize h' (fun n ↦ e.symm (f n))

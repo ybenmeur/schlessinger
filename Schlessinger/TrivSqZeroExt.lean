@@ -7,7 +7,7 @@ import Schlessinger.IsResidueAlgebra
 
 universe v u
 
-open Deformation DualNumber IsLocalRing TrivSqZeroExt LocalAlg
+open Deformation DualNumber IsLocalRing TrivSqZeroExt
 
 variable (Λ k : Type*) (M : Type*)
 variable [CommRing Λ] [IsLocalRing Λ] [AddCommGroup M] [Field k]
@@ -29,8 +29,8 @@ instance : IsLocalRing (tsze Λ M) where
     simpa [isUnit_iff_isUnit_fst] using isUnit_or_isUnit_of_add_one congr(fst $h)
 
 -- this is not needed at all thanks to IsResidueAlgebra...
-instance : IsLocalHom (algebraMap Λ (tsze Λ M)) where
-  map_nonunit := by simp [isUnit_iff_isUnit_fst, algebraMap_eq_inl]
+-- instance : IsLocalHom (algebraMap Λ (tsze Λ M)) where
+--   map_nonunit := by simp [isUnit_iff_isUnit_fst, algebraMap_eq_inl]
 
 -- this is general but the more restrictive proof felt nicer.. maybe intermediate proof?
 instance : IsResidueAlgebra Λ (tsze X M) where
@@ -43,11 +43,11 @@ instance : IsResidueAlgebra Λ (tsze X M) where
     simp [isUnit_iff_isUnit_fst]
     simp only [← mem_maximalIdeal, ← mem_nonunits_iff]
     apply (Submodule.Quotient.eq _).mp
-    simp [algebraMap_eq_inl', sub_eq_zero]
+    simp [algebraMap_eq_inl']
     rw [← Quotient.out_eq x] at hx
     exact hx
 
-def LocalAlg.TrivSqZeroExt : LocalAlg Λ := .of Λ (tsze (ResidueField Λ) M)
+-- def LocalAlg.TrivSqZeroExt : LocalAlg Λ := .of Λ (tsze (ResidueField Λ) M)
 
 -- variable (Y : Type v) [CommRing Y] [Algebra Λ Y] [IsLocalRing Y] [IsResidueAlgebra Λ Y]
 
@@ -82,7 +82,7 @@ omit [IsLocalRing Λ] in
 @[simp]
 lemma hom_fst_eq_algmap (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) (x : X) :
     (f x).fst = (algebraMap X (ResidueField X)) x := by
-  rw [← LocalAlg.LocalAlgHom.hom'_coe]
+  rw [← LocalAlgHom.hom'_coe]
   obtain ⟨x1, x2, hx2, _, _⟩ := decomposition Λ x
   simp only [map_add, fst_add, ResidueField.algebraMap_eq, AlgHom.map_algebraMap]
   simp at hx2
@@ -92,6 +92,7 @@ lemma hom_fst_eq_algmap (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueFie
   rfl
 
 @[simps!]
+noncomputable
 def deriv_equiv_hom_keps_inv (f : LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X))) :
     Derivation Λ X (ResidueField X) where
   __ := ((sndHom _ _).restrictScalars Λ).comp f.hom'.toLinearMap
@@ -104,6 +105,7 @@ def deriv_equiv_hom_keps_inv (f : LocalAlgHom Λ X (tsze (ResidueField X) (Resid
     simp
 
 @[simps]
+noncomputable
 def deriv_equiv_hom_keps :
     Derivation Λ X (ResidueField X) ≃ LocalAlgHom Λ X (tsze (ResidueField X) (ResidueField X)) where
       toFun := deriv_equiv_hom_keps_fun Λ X

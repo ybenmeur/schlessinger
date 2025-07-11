@@ -1,10 +1,11 @@
 /- from FLT -/
 
 import Schlessinger.Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Schlessinger.Mathlib.RingTheory.LocalRing.AlgHom.Basic
 
 set_option linter.style.header false
 
-variable {R : Type*} [CommRing R] [IsLocalRing R] (I : Ideal R) [Nontrivial (R ⧸ I)]
+variable {R S : Type*} [CommRing R] [IsLocalRing R] (I : Ideal R) [Nontrivial (R ⧸ I)]
 
 open IsLocalRing
 
@@ -13,8 +14,17 @@ instance IsLocalRing.quot : IsLocalRing (R ⧸ I) := .of_surjective' _ Ideal.Quo
 instance IsLocalHom.quotient_mk : IsLocalHom (Ideal.Quotient.mk I) :=
   .of_surjective _ Ideal.Quotient.mk_surjective
 
+instance IsLocalHom.quotient_mkₐ [CommRing S] [Algebra S R] : IsLocalHom (Ideal.Quotient.mkₐ S I) :=
+  AlgHom.isLocalHom_of_isLocalHom_toRingHom (h := IsLocalHom.quotient_mk _)
+
 lemma IsLocalRing.maximalIdeal_comap_mk :
     (maximalIdeal (R ⧸ I)).comap (Ideal.Quotient.mk _) = maximalIdeal R := by
+  apply ((local_hom_TFAE (Ideal.Quotient.mk I)).out 0 4).mp
+  exact IsLocalHom.quotient_mk I
+
+variable (S) in
+lemma IsLocalRing.maximalIdeal_comap_mkₐ [CommRing S] [Algebra S R] :
+    (maximalIdeal (R ⧸ I)).comap (Ideal.Quotient.mkₐ S _) = maximalIdeal R := by
   apply ((local_hom_TFAE (Ideal.Quotient.mk I)).out 0 4).mp
   exact IsLocalHom.quotient_mk I
 

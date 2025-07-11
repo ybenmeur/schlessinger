@@ -1,6 +1,7 @@
 import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
 import Schlessinger.Categories.Products
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
 
 set_option linter.style.header false
 -- set_option profiler true
@@ -42,8 +43,7 @@ noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) :
   naturality := by
     intro X Y f
     ext u
-    simp only [types_comp_apply, coyoneda_obj_map, hR, Functor.comp_map, ObjectProperty.ιOfLE_map,
-      Functor.hom_map, unop_id, Category.id_comp, Functor.map_comp]
+    simp only [types_comp_apply, coyoneda_obj_map, hR, Functor.comp_map, Functor.map_comp]
     have := (natiso_completion F).inv.naturality f
     simpa using congrFun this (F.completion.map u x)
 
@@ -61,9 +61,9 @@ noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) :
 
 /-- a procouple `(R, r)` for a functor `F` *pro-represents* `F` if the morphism `hR ⟶ F` induced
 by `r` is an isomorphism -/
-def Prorepresents (x : Procouple F) := IsIso (nattrans_of F x.2)
+abbrev Prorepresents (x : Procouple F) := IsIso (nattrans_of F x.2)
 
-variable [IsLocalRing Λ] [IsNoetherianRing Λ]
+variable [IsLocalRing Λ] --[IsNoetherianRing Λ]
 
 noncomputable abbrev dualNumber_C : ArtinResAlg Λ := tsze_C Λ (.of _ k)
 
@@ -72,31 +72,152 @@ the residue field `k` of `Λ` (i.e. `ε² = 0`).
 If `F = h_R`, then it is `Hom(R, k[ε])`, which is the usual tangent space of `R`. -/
 abbrev tangentSpace := F.obj dualNumber_C
 
-/-! a *hull* is a procouple inducting a smooth natural transformation, which is an isomorphism
-of tangent spaces. -/
-structure Hull where
-  x : Procouple F
-  prop : IsSmooth (nattrans_of F x.2) ∧ IsIso ((nattrans_of F x.2).app dualNumber_C)
+/-! a procouple is a *hull* of `F` if it induces a smooth natural transformation,
+which is an isomorphism of the tangent spaces. -/
+def IsHull (x : Procouple F) :=
+  IsSmooth (nattrans_of F x.2) ∧ IsIso ((nattrans_of F x.2).app dualNumber_C)
 
+instance (x : Procouple F) (h : IsHull F x) : IsIso ((nattrans_of F x.2).app dualNumber_C) := h.2
+
+lemma hull_of_prorepresents (x : Procouple F) (h : Prorepresents F x) : IsHull F x where
+  left := by
+    intro X Y f hf
+    apply surjective_of_epi
+  right := NatIso.isIso_app_of_isIso (nattrans_of F x.snd) dualNumber_C
+
+section
 
 variable [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
 
-def H1 := ∀ (A A' A'' : ArtinResAlg Λ) (f : A' ⟶ A) (g : A'' ⟶ A),
-  IsSmallExtension g → Surjective (pullbackComparison F f g)
+class H1 : Prop where
+  cond : ∀ {A A' A'' : ArtinResAlg Λ} (f : A' ⟶ A) (g : A'' ⟶ A),
+    IsSmallExtension g → Surjective (pullbackComparison F f g)
 
 def residuefield_in_C : ArtinResAlg Λ := .of Λ (ResidueField Λ)
 
 class H2 : Prop where
-  cond : ∀ (A' : ArtinResAlg Λ) (f : A' ⟶ ArtinResAlg.residueField),
-    IsIso (pullbackComparison F f (ArtinResAlg.toResidueField dualNumber_C))
+  cond : ∀ (A' : ArtinResAlg Λ), PreservesLimit (pair A' (dualNumber_C)) F
 
+
+-- first show that we have preserveslimit (pair A' (tsze_C Λ (.of _ (Fin r → k))))
 instance [H2 F] : PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F) := sorry
 
 noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
 
 noncomputable instance [H2 F] : Module (ResidueField Λ) (tangentSpace F) := inferInstance
 
-def H3 [H2 F] := Module.Finite (ResidueField Λ) (tangentSpace F)
+abbrev H3 [H2 F] := Module.Finite (ResidueField Λ) (tangentSpace F)
 
-def H4 := ∀ (A A' : ArtinResAlg Λ) (f : A' ⟶ A),
+class H4 : Prop where
+  cond : ∀ {A A' : ArtinResAlg Λ} (f : A' ⟶ A),
     IsSmallExtension f → IsIso (pullbackComparison F f f)
+
+end
+
+section spec
+
+variable {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z)
+
+noncomputable def pullbackComparison_spec : F.obj (pullbackinC f g) ⟶
+    Types.PullbackObj (F.map f) (F.map g) := by
+  apply _ ≫ (PullbackCone.IsLimit.equivPullbackObj (pullback.isLimit _ _)).toIso.hom
+  apply _ ≫ pullbackComparison _ _ _
+  apply F.map
+  apply (pullbackiso _ _).inv
+
+lemma pullbackComparison_spec_surj_iff : Surjective (pullbackComparison_spec F f g) ↔
+    Surjective (pullbackComparison F f g) := by
+  rw [pullbackComparison_spec]
+  simp only [CategoryTheory.types_comp]
+  rw [Surjective.of_comp_iff']
+  rw [Surjective.of_comp_iff]
+  apply surjective_of_epi
+  constructor
+  · apply injective_of_mono
+  · apply surjective_of_epi
+
+variable {F}
+
+lemma pullbackComparison_spec_fst (x : F.obj (pullbackinC f g)) :
+    (pullbackComparison_spec F f g x).val.1 = F.map (fstinC _ _) x := by
+  simp [pullbackComparison_spec]
+  erw [PullbackCone.IsLimit.equivPullbackObj_apply_fst]
+  simp
+  have := congrFun (pullbackComparison_comp_fst F f g)
+    (F.map (pullbackiso f g).inv x)
+  rw [← FunctorToTypes.map_comp_apply, pullbackiso_inv_fst] at this
+  simpa using this
+
+lemma pullbackComparison_spec_snd (x : F.obj (pullbackinC f g)) :
+    (pullbackComparison_spec F f g x).val.2 = F.map (sndinC _ _) x := by
+  simp [pullbackComparison_spec]
+  erw [PullbackCone.IsLimit.equivPullbackObj_apply_snd]
+  simp
+  have := congrFun (pullbackComparison_comp_snd F f g)
+    (F.map (pullbackiso f g).inv x)
+  rw [← FunctorToTypes.map_comp_apply, pullbackiso_inv_snd] at this
+  simpa using this
+
+lemma pullbackComparison_spec_surj_of_small [H1 F] [small : IsSmallExtension g] :
+    Surjective (pullbackComparison_spec F f g) := by
+  rw [pullbackComparison_spec_surj_iff]
+  apply H1.cond _ _ small
+
+lemma pullbackComparison_comp {W : ArtinResAlg Λ} (h : W ⟶ Y) :
+    pullbackComparison F f (h ≫ g) =
+      F.map (pullbackLeftPullbackSndIso f g h).inv ≫
+      pullbackComparison F _ h ≫
+      pullback.map _ _ (pullback.snd (F.map f) (F.map g)) (F.map h)
+        (pullbackComparison F f g) (𝟙 _) (𝟙 _) (by simp) (by simp) ≫
+      (pullbackLeftPullbackSndIso (F.map f) (F.map g) (F.map h)).hom ≫
+      (pullback.congrHom rfl (F.map_comp _ _)).inv := by
+  apply pullback.hom_ext
+  · simp [-Functor.map_comp, ← F.map_comp]
+  · simp [-Functor.map_comp, ← F.map_comp]
+
+lemma pullbackComparison_surj_of_surj [H1 F] (surj : Surjective g.hom) :
+    Surjective (pullbackComparison F f g) := by
+  classical
+  suffices if h : Z = Z then Surjective (pullbackComparison F f (Quiver.homOfEq g rfl h)) else True by
+    simp_all
+  refine IsSmallExtension.smallext_induction (C:=fun {_ A₂} x ↦ if h : A₂ = Z then Surjective (pullbackComparison F f (Quiver.homOfEq x rfl h)) else True) g surj ?_ ?_
+  · intro A₁ A₂ q a
+    simp_all only [dite_else_true]
+    intro h
+    subst h
+    simp_all only [Quiver.homOfEq_rfl]
+    suffices IsIso (pullbackComparison F f q) by
+      apply surjective_of_epi
+    rw [pullbackComparison]
+    apply IsIso.of_isIso_fac_right (g:=pullback.fst (F.map f) (F.map q)) (h:=F.map (pullback.fst f q))
+    simp
+  · intro A₁ A₂ A₃ q₁ q₂ a a_1 a_2 a_3
+    simp_all only [dite_else_true]
+    intro h
+    subst h
+    simp_all only [Quiver.homOfEq_rfl, forall_true_left]
+    rw [pullbackComparison_comp]
+    apply Surjective.comp _ (surjective_of_epi _)
+    apply Surjective.comp _ (H1.cond _ _ a_1)
+    apply Surjective.comp _ ?_
+    apply Surjective.comp _ (surjective_of_epi _)
+    apply surjective_of_epi
+    apply Surjective.of_comp (g:=(Types.pullbackIsoPullback _ _).inv)
+    apply Surjective.of_comp_left (f:=(Types.pullbackIsoPullback _ _).hom)
+    · intro y
+      obtain ⟨x, hx⟩ := a_3 y.val.1
+      use ⟨(x, y.val.2), by simp [← y.2, ← hx,
+        ← types_comp_apply (pullbackComparison ..), -types_comp_apply]⟩
+      apply Subtype.ext
+      apply Prod.ext
+      · simp [← types_comp_apply (pullback.map ..) (pullback.fst _ _), -types_comp_apply]
+        simpa
+      · simp [← types_comp_apply (pullback.map ..) (pullback.snd _ _), -types_comp_apply]
+    · apply injective_of_mono
+
+lemma pullbackComparison_spec_surj_of_surj [H1 F] (surj : Surjective g.hom) :
+    Surjective (pullbackComparison_spec F f g) := by
+  rw [pullbackComparison_spec_surj_iff]
+  apply pullbackComparison_surj_of_surj _ _ surj
+
+end spec

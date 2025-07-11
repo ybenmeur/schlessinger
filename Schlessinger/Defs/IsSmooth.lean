@@ -19,6 +19,15 @@ noncomputable abbrev smooth_def_maps {A B : ArtinResAlg Λ} (f : B ⟶ A) :
     F.obj B ⟶ pullback (η.app A) (G.map f) :=
   pullback.lift (F.map f) (η.app B) (η.naturality f)
 
+lemma smooth_def_maps_fst {A B : ArtinResAlg Λ} (f : B ⟶ A) :
+    smooth_def_maps η f ≫ pullback.fst _ _ = F.map f := by simp
+
+lemma smooth_def_maps_snd {A B : ArtinResAlg Λ} (f : B ⟶ A) :
+    smooth_def_maps η f ≫ pullback.snd _ _ = η.app B := by simp
+
+instance [IsIso η] {A B : ArtinResAlg Λ} (f : B ⟶ A) : IsIso (smooth_def_maps η f) :=
+  IsIso.of_isIso_fac_right (smooth_def_maps_snd _ _ η f)
+
 variable {F G} in
 /-- a natural transformation `F ⟹ G` is smooth if for any surjective `B ⟶ A` in `ArtinResidueAlg`
 the induced morphism `F B ⟶ F A ⨯_G(A) G B` is surjective -/
@@ -88,7 +97,6 @@ lemma isSmooth_iff : IsSmooth η ↔ ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
     rw [smooth_def_map_surj_iff]
     refine IsSmallExtension.smallext_induction f surj ?_ ?_
     · intro A₁ A₂ q a x y hxy
-      apply ArtinResAlg.isIso_of_bijective at a
       use (asIso (F.map q)).inv x
       constructor
       · have := IsIso.inv_hom_id (F.map q)

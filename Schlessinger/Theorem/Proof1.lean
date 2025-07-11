@@ -1,6 +1,9 @@
 import Schlessinger.Theorem.Defs
 import Schlessinger.Theorem.Lemmas
+import Schlessinger.Lemmas.IsEssential
 import Schlessinger.RelativeCotangentSpace.MvPowerSeries
+import Mathlib.RingTheory.MvPowerSeries.Evaluation
+import Mathlib.Topology.UniformSpace.DiscreteUniformity
 
 noncomputable section
 
@@ -14,6 +17,7 @@ local notation "tsze" => TrivSqZeroExt
 local notation3 "k" => (ResidueField Λ)
 
 variable (F : ArtinResAlg Λ ⥤ Type u) [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
+  [H1 F]
 
 namespace proof1
 
@@ -38,12 +42,18 @@ instance : QuotInC J2 where
       simp
   maxideal_le' := ⟨2, by simp⟩
 
-def exists_xi2 : ∃ x : F.obj (quot_C Λ J2), IsIso ((coyonedaEquiv.symm x).app dualNumber_C) := sorry
+lemma exists_xi2 [H2 F] [H3 F] (hr : Module.rank (ResidueField Λ) (tangentSpace F) = r) :
+    ∃ x : F.obj (quot_C Λ J2), IsIso ((coyonedaEquiv.symm x).app dualNumber_C) := sorry
+
+variable {r} (hr : ∃ x : F.obj (quot_C Λ (denom_ideal Λ (MvPowerSeries (Fin r) Λ))),
+  IsIso ((coyonedaEquiv.symm x).app dualNumber_C))
+
+section prelimdefs
 
 def indStepSet1 (Jq : QuotCIdeal S) : Set (Ideal S) :=
   {J | (maximalIdeal S) * Jq.ideal ≤ J ∧ J ≤ Jq.ideal}
 
-instance (Jq : QuotCIdeal S) (J : indStepSet1 r Jq) : QuotInC J.val where
+instance (Jq : QuotCIdeal S) (J : indStepSet1 Jq) : QuotInC J.val where
   lt_top := lt_of_le_of_lt J.prop.2 QuotInC.lt_top
   maxideal_le' := by
     obtain ⟨n, hn⟩ := QuotInC.maxideal_le Jq.ideal
@@ -52,13 +62,18 @@ instance (Jq : QuotCIdeal S) (J : indStepSet1 r Jq) : QuotInC J.val where
     apply le_trans _ (Ideal.mul_mono_right hn)
     rw [pow_add, pow_one, mul_comm]
 
-def indStepSet2 (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) : Set (indStepSet1 r Jq) :=
+def indStepSet2 (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) : Set (indStepSet1 Jq) :=
   {J | ∃ y : F.obj (quot_C Λ J.val), F.map (transitionmap_C Λ J.prop.2) y = x}
 
 def embed (Jq : QuotCIdeal S) :
-    (indStepSet1 r Jq) ↪o { p // maximalIdeal S * Jq.ideal ≤ p } where
+    (indStepSet1 Jq) ↪o { p // maximalIdeal S * Jq.ideal ≤ p } where
   toFun J := ⟨J.val, J.prop.1⟩
-  inj' := by aesop_cat
+  inj' := by
+    intro a₁ a₂ a
+    simp_all only [Subtype.mk.injEq]
+    obtain ⟨val, property⟩ := a₁
+    subst a
+    simp_all only
   map_rel_iff' := by rfl
 
 instance (Jq : QuotCIdeal S) : QuotInC (maximalIdeal S * Jq.ideal) where
@@ -69,11 +84,12 @@ instance (Jq : QuotCIdeal S) : QuotInC (maximalIdeal S * Jq.ideal) where
     apply le_trans _ (Ideal.mul_mono_right hn)
     rw [pow_add, pow_one, mul_comm]
 
-instance (Jq : QuotCIdeal S) : WellFoundedLT (indStepSet1 r Jq) :=
-  (embed r Jq).wellFoundedLT
+instance (Jq : QuotCIdeal S) : WellFoundedLT (indStepSet1 Jq) :=
+  (embed Jq).wellFoundedLT
 
-omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] in
-lemma nonempty (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) : Set.Nonempty (indStepSet2 F r Jq x) := by
+omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] [H1 F] in
+lemma nonempty (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
+    Set.Nonempty (indStepSet2 F Jq x) := by
   refine ⟨⟨Jq.ideal, ?_⟩, ?_⟩
   · constructor
     · exact Ideal.mul_le_left
@@ -81,57 +97,164 @@ lemma nonempty (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) : Set.Nonemp
   · refine ⟨x, ?_⟩
     simp only [transitionmap_C_self, CategoryTheory.Functor.map_id, types_id_apply]
 
-variable {F r} in
+variable (Λ) in
+def quot_inf_equiv {R : Type u} [CommRing R] [Algebra Λ R] (J K : Ideal R) :
+    (R ⧸ (J ⊓ K)) ≃ₐ[Λ]
+    pullbackSubalgebra
+      (Ideal.Quotient.factorₐ Λ (@le_sup_left _ _ J K))
+      (Ideal.Quotient.factorₐ Λ le_sup_right) where
+  toFun x := ⟨(Ideal.Quotient.factor inf_le_left x, Ideal.Quotient.factor inf_le_right x),
+    by simp [Ideal.Quotient.factorₐ]⟩
+  invFun := sorry
+  left_inv := sorry
+  right_inv := sorry
+  map_mul' _ _ := by simp
+  map_add' _ _ := by simp
+  commutes' _ := rfl
+
+omit [IsNoetherianRing Λ] [IsLocalRing Λ] in
+variable (Λ) in
+lemma quot_inf_equiv_hom_snd {R : Type u} [CommRing R] [Algebra Λ R] {J K : Ideal R} (x) :
+    (quot_inf_equiv Λ J K x).val.2 = (Ideal.Quotient.factor inf_le_right x) := rfl
+
+instance {R : Type u} [CommRing R] [IsLocalRing R] {J K : Ideal R} [QuotInC J] [QuotInC K] :
+    QuotInC (J ⊓ K) where
+  lt_top := lt_of_le_of_lt inf_le_left QuotInC.lt_top
+  maxideal_le' := by
+    obtain ⟨n1, hn1⟩ := QuotInC.maxideal_le J
+    obtain ⟨n2, hn2⟩ := QuotInC.maxideal_le K
+    use max n1 n2
+    apply le_inf
+    · apply le_trans (Ideal.pow_le_pow_right ?_) hn1
+      omega
+    · apply le_trans (Ideal.pow_le_pow_right ?_) hn2
+      omega
+
+instance quotInC_sup {R : Type u} [CommRing R] [IsLocalRing R] {J K : Ideal R}
+    [QuotInC J] [QuotInC K] : QuotInC (J ⊔ K) where
+  lt_top := by
+    apply lt_of_le_of_lt _ (maximalIdeal.isMaximal _).ne_top.lt_top
+    apply sup_le <;> apply le_maximalIdeal QuotInC.lt_top.ne
+  maxideal_le' :=
+    ⟨(QuotInC.maxideal_le J).choose, le_trans (QuotInC.maxideal_le J).choose_spec le_sup_left⟩
+
+def quot_iso {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Algebra Λ R]
+    [IsResidueAlgebra Λ R] (J K : Ideal R) [QuotInC J] [QuotInC K] :
+    quot_C Λ (J ⊓ K) ≅
+    pullbackinC (transitionmap_C Λ (@le_sup_left _ _ J K)) (transitionmap_C Λ le_sup_right) := by
+  apply ArtinResAlg.ofEquiv
+  apply quot_inf_equiv
+
+omit [IsNoetherianRing Λ] in
+lemma quot_iso_snd {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Algebra Λ R]
+    [IsResidueAlgebra Λ R] {J K : Ideal R} [QuotInC J] [QuotInC K] :
+    (quot_iso J K).hom ≫ sndinC _ _ = transitionmap_C Λ inf_le_right := by
+  ext x
+  simpa [quot_iso] using quot_inf_equiv_hom_snd Λ x
+
+-- `H1` is used here
+def useful_map {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Algebra Λ R]
+    [IsResidueAlgebra Λ R] (J K : Ideal R) [QuotInC J] [QuotInC K] :
+    F.obj (quot_C Λ (J ⊓ K)) ⟶
+    Types.PullbackObj
+      (F.map (transitionmap_C Λ (@le_sup_left _ _ J K)))
+      (F.map (transitionmap_C Λ le_sup_right)) :=
+  (F.mapIso (quot_iso _ _)).hom ≫ pullbackComparison_spec F _ _
+
+omit [IsNoetherianRing Λ] [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] [H1 F] in
+lemma useful_map_hom_snd {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Algebra Λ R]
+    [IsResidueAlgebra Λ R] (J K : Ideal R) [QuotInC J] [QuotInC K] [QuotInC (J ⊔ K)] :
+    F.map (transitionmap_C Λ inf_le_right) =
+    useful_map F J K ≫ (Types.pullbackCone (F.map (transitionmap_C Λ (@le_sup_left _ _ J K)))
+      (F.map (transitionmap_C Λ le_sup_right))).snd := by
+  ext
+  simp [useful_map]
+  rw [pullbackComparison_spec_snd, ← FunctorToTypes.map_comp_apply, quot_iso_snd]
+
+omit [IsNoetherianRing Λ] [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] in
+lemma useful_map_surjective {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Algebra Λ R]
+    [IsResidueAlgebra Λ R] {J K : Ideal R} [QuotInC J] [QuotInC K] :
+    Surjective (useful_map F J K) := by
+  simp [useful_map]
+  apply Surjective.comp
+  · apply pullbackComparison_spec_surj_of_surj
+    apply Ideal.Quotient.factor_surjective le_sup_right
+  · apply surjective_of_epi
+
+-- this might need the vector space perspective (elements in `indStepSet2` correspond to
+-- subvectorspaces of `Jq ⧸ nJq`, so `J ⊔ K` has a supplement)
+-- #check Submodule.exists_isCompl
+-- #check Submodule.comapMkQRelIso
+lemma exists_sum_Jq {Jq : QuotCIdeal S} {x : F.obj (quot_C Λ Jq.ideal)}
+    (J K : indStepSet2 F Jq x) : ∃ (J' : indStepSet2 F Jq x),
+    J'.val.val ⊓ K = J.val.val ⊓ K ∧ J'.val.val ⊔ K = Jq.ideal := sorry
+
+variable {F} in
 def intersection_stable {Jq : QuotCIdeal S} {x : F.obj (quot_C Λ Jq.ideal)}
-    (J K : indStepSet2 F r Jq x) : indStepSet2 F r Jq x where
+    (J K : indStepSet2 F Jq x) : indStepSet2 F Jq x where
   val := ⟨J ⊓ K, ⟨le_inf J.val.prop.1 K.val.prop.1, inf_le_of_left_le J.val.prop.2⟩⟩
   property := by
+    obtain ⟨J', hInf, hSup⟩ := exists_sum_Jq F J K
     simp only [indStepSet2, Set.mem_setOf_eq]
-    -- simp only [quot_C.eq_1, transitionmap_C.eq_1, transitionmap'_lambda.eq_1, transitionmap'.eq_1,
-      -- transitionmap_C, transitionmap'_lambda, transitionmap']
-    -- all these are bad simps
-    sorry
+    obtain ⟨xJ, hJ⟩ := J'.prop
+    obtain ⟨xK, hK⟩ := K.prop
+    have thing := useful_map_surjective F ⟨(xJ, xK), by
+      apply_fun (F.map (quot_C_iso_of_eq Λ hSup).hom)
+      · simp_all [← FunctorToTypes.map_comp_apply]
+      · apply injective_of_mono⟩
+    refine ⟨F.map (quot_C_iso_of_eq Λ hInf).hom ?_, ?_⟩
+    · use thing.choose
+    · have := thing.choose_spec
+      simp only [← FunctorToTypes.map_comp_apply, transition_comp_quot_C_iso_of_eq]
+      rw [← transitionmap_C_comp _ inf_le_right (hSup ▸ le_sup_right)]
+      rw [FunctorToTypes.map_comp_apply, useful_map_hom_snd]
+      simpa [this]
 
-omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] in
 lemma indStepExists (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
-    ∃ J ∈ indStepSet2 F r Jq x, ∀ I : indStepSet2 F r Jq x,
+    ∃ J ∈ indStepSet2 F Jq x, ∀ I : indStepSet2 F Jq x,
       J.val ≤ I.val := by
-  obtain ⟨J, mem, min⟩ := wellFounded_lt.has_min _ (nonempty F r Jq x)
+  obtain ⟨J, mem, min⟩ := wellFounded_lt.has_min _ (nonempty F Jq x)
   refine ⟨J, ⟨mem, fun I ↦ ?_⟩⟩
   apply le_of_inf_eq
   apply eq_of_le_of_not_lt inf_le_left
   let x := intersection_stable ⟨J, mem⟩ I
-  convert min x.1 x.2
+  apply min x.1 x.2
 
 def inddef (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
     Σ J : QuotCIdeal S, F.obj (quot_C Λ J.ideal) :=
-  let P := indStepExists F r Jq x
+  let P := indStepExists F Jq x
   let J := P.choose
   let y := P.choose_spec.1.choose
-  ⟨⟨J, inferInstance⟩, y⟩
+  ⟨⟨J⟩, y⟩
 
-omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F]
 lemma inddef_2 (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
-    (inddef F r Jq x).1.ideal ≤ Jq.ideal := (indStepExists F r Jq x).choose.2.2
+    (inddef F Jq x).1.ideal ≤ Jq.ideal := (indStepExists F Jq x).choose.2.2
 
 lemma inddef_1 (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
-    (maximalIdeal S) * Jq.ideal ≤ (inddef F r Jq x).1.ideal := (indStepExists F r Jq x).choose.2.1
+    (maximalIdeal S) * Jq.ideal ≤ (inddef F Jq x).1.ideal := (indStepExists F Jq x).choose.2.1
 
 lemma inddef_3 (Jq : QuotCIdeal S) (x : F.obj (quot_C Λ Jq.ideal)) :
-    F.map (transitionmap_C Λ (inddef_2 _ _ _ _)) (inddef F r Jq x).2 = x :=
-  (indStepExists F r Jq x).choose_spec.1.choose_spec
+    F.map (transitionmap_C Λ (inddef_2 _ _ _)) (inddef F Jq x).2 = x :=
+  (indStepExists F Jq x).choose_spec.1.choose_spec
 
+end prelimdefs
+
+section defs
+
+include hr in
 def pairs : ℕ → Σ J : QuotCIdeal S, F.obj (quot_C Λ J.ideal)
-| 0 => ⟨⟨J2, inferInstance⟩, (exists_xi2 F r).choose⟩
-| n + 1 => inddef F r (pairs n).1 (pairs n).2
+| 0 => ⟨⟨J2⟩, hr.choose⟩
+| n + 1 => inddef F (pairs n).1 (pairs n).2
 
 @[simp]
-lemma pairs_0_ideal : (pairs F r 0).fst.ideal = J2 := rfl
+lemma pairs_0_ideal : (pairs F hr 0).fst.ideal = J2 := rfl
 
-abbrev ideals (n) := (pairs F r n).1.ideal
+abbrev ideals (n) := (pairs F hr n).1.ideal
 
-variable {F r} in
-lemma pairs_antitone : Antitone (ideals F r) := by
+abbrev quotients (n) := quot_C Λ (pairs F hr n).1.ideal
+
+variable {F} in
+lemma pairs_antitone : Antitone (ideals F hr) := by
   intro m n hmn
   rw [@le_iff_exists_add] at hmn
   obtain ⟨c, rfl⟩ := hmn
@@ -140,76 +263,404 @@ lemma pairs_antitone : Antitone (ideals F r) := by
   · apply le_trans _ hc
     apply inddef_2
 
+abbrev transmap {n m} (h : n ≤ m) : quotients F hr m ⟶ quotients F hr n :=
+  transitionmap_C Λ (pairs_antitone hr h)
+
 @[simp]
 lemma pairs_compatible (m n : ℕ) (hnm : n ≤ m) :
-    F.map (transitionmap_C Λ (pairs_antitone hnm)) (pairs F r m).snd = (pairs F r n).snd := by
+    F.map (transmap F hr hnm) (pairs F hr m).snd = (pairs F hr n).snd := by
   obtain ⟨c, rfl⟩ := le_iff_exists_add.mp hnm
   induction' c with c hc
   · simp only [Nat.add_zero, transitionmap_C_self, FunctorToTypes.map_id_apply]
   · have h1 : n ≤ n + c := by omega
     have h2 : n + c ≤ n + c + 1 := by omega
     rw [← hc h1]
-    simp only [pairs, Nat.add_eq]
-    rw [← transitionmap_C_comp _ (pairs_antitone h2) (pairs_antitone h1),
+    simp only [pairs, Nat.add_eq, transmap]
+    rw [← transitionmap_C_comp _ (pairs_antitone hr h2) (pairs_antitone hr h1),
       FunctorToTypes.map_comp_apply, inddef_3]
 
-lemma maxideal_le (n : ℕ) : (maximalIdeal S) ^ (n + 2) ≤ (pairs F r n).1.ideal := by
+lemma maxideal_le (n : ℕ) : (maximalIdeal S) ^ (n + 2) ≤ (pairs F hr n).1.ideal := by
   induction' n with n hn
   · simp
   · rw [add_assoc, add_comm, add_assoc, pow_add, pow_one, add_comm]
     apply le_trans (Ideal.mul_mono_right hn)
     apply inddef_1
 
-instance tangentiso : IsIso ((coyonedaEquiv.symm (pairs F r 0).2).app dualNumber_C) :=
-  (exists_xi2 F r).choose_spec
+instance tangentiso : IsIso ((coyonedaEquiv.symm (pairs F hr 0).2).app dualNumber_C) :=
+  hr.choose_spec
 
-def ideal := iInf (ideals F r)
+def ideal := iInf (ideals F hr)
 
-instance : Nontrivial (S ⧸ (ideal F r)) := by
+instance : Nontrivial (S ⧸ (ideal F hr)) := by
   apply Submodule.Quotient.nontrivial_of_lt_top
   apply lt_of_le_of_lt (iInf_le _ 0)
   rw [lt_top_iff_ne_top]
   apply IsResidueAlgebra.Ideal.neq_top_of_nontrivial_quotient
 
-instance : IsComplete (S ⧸ (ideal F r)) := sorry
 
-abbrev R : ProArtinResAlg Λ := .of Λ (S ⧸ (ideal F r))
+-- this is a topological result
+-- for now the topological aspect is completely missing
+instance : IsComplete (S ⧸ (ideal F hr)) := sorry
+
+abbrev R : ProArtinResAlg Λ := .of Λ (S ⧸ (ideal F hr))
 
 variable [IsComplete Λ]
 
 def procouple : Procouple F where
-  fst := R F r
+  fst := R F hr
   snd := by
     -- need another iso
     -- this is `limit (inversediagram (R F r) ⋙ F)`
     -- replace with `limit (inversediagramJ (R F r) (fun n ↦ (pairs F r n).1) ⋙ F)`
-    suffices limit (inversediagramJ (.of Λ S) (ideals F r) pairs_antitone ⋙ F) by
+    suffices limit (inversediagramJ (.of Λ S) (ideals F hr) (pairs_antitone hr) ⋙ F) by
       sorry
     apply (Types.limitEquivSections _).invFun
-    refine ⟨fun j ↦ (pairs F r j.unop).2, ?_⟩
-    simp only [Functor.comp_obj, inversediagramJ_obj, Functor.sections,
+    refine ⟨fun j ↦ (pairs F hr j.unop).2, ?_⟩
+    simp only [Functor.comp_obj, Functor.sections,
       Functor.comp_map, inversediagramJ_map, Set.mem_setOf_eq]
     rintro ⟨m⟩ ⟨n⟩ hnm
     apply pairs_compatible
     exact le_of_op_hom hnm
 
 @[simp]
-lemma procouple_fst : (procouple F r).fst = R F r := rfl
+lemma procouple_fst : (procouple F hr).fst = R F hr := rfl
 
-local notation3 "ξ" => (procouple F r).snd
+end defs
 
-instance prop2 : IsIso ((nattrans_of F (procouple F r).snd).app dualNumber_C) := sorry
+local notation3 "ξ" => (procouple F hr).snd
 
-lemma prop1 : IsSmooth (nattrans_of F (procouple F r).snd) := by
+variable [IsComplete Λ]
+
+instance prop2 : IsIso ((nattrans_of F (procouple F hr).snd).app dualNumber_C) := sorry
+
+section smooth
+
+variable {F} {A' A : ArtinResAlg Λ} (p : A' ⟶ A) (surj : Surjective p.hom) [small : IsSmallExtension p]
+  (u : R F hr ⟶ inclusionFunctor.obj A) {η : F.obj A'}
+  (comm : (nattrans_of F (procouple F hr).snd).app A u = F.map p η)
+
+-- this is the part that uses the two actions of `F(k[ker p])`
+lemma suff1 (h : ∃ (u' : R F hr ⟶ inclusionFunctor.obj A'), u' ≫ inclusionFunctor.map p = u) :
+    ∃ z, (hR (procouple F hr).fst).map p z = u ∧ (nattrans_of F ξ).app A' z = η := by
+  sorry
+-- #check Ideal.quotientEquivAlg
+
+def u_S : S →ₐ[Λ] A := u.hom.comp (Ideal.Quotient.mkₐ Λ _)
+
+-- instance (priority:=9999999999) {X Y : ProArtinResAlg Λ} (f : X.Hom Y) : IsLocalHom f.hom := f.isLocal
+-- set_option trace.Meta.synthInstance.tryResolve true in
+-- why?
+instance : IsLocalHom u.hom := u.isLocal
+
+lemma exist_factor : ∃ q, ideals F hr q ≤ RingHom.ker (u_S hr u) := by
+  obtain ⟨n, hn⟩ := maxideal_pow_le_ker_of_artinian u.hom
+  obtain ⟨q, hq⟩ := sametopo (ideals F hr) (pairs_antitone hr) (maxideal_le F hr) n
+  use q
+  apply le_trans hq
+  simp [u_S, ← AlgHom.comap_ker]
+  constructor
+  · rw [← maximalIdeal_comap_mkₐ Λ (ideal F hr)]
+    apply le_trans (Ideal.le_comap_pow _ _)
+    rwa [Ideal.comap_le_comap_iff_of_surjective]
+    apply Ideal.Quotient.mkₐ_surjective
+  · apply le_trans _ (Ideal.ker_le_comap _)
+    convert le_refl _
+    apply Ideal.mk_ker
+
+local notation "q" => Exists.choose (exist_factor hr u)
+
+def u_fac : quotients F hr q ⟶ A := by
+  apply ArtinResAlg.ofHom
+  apply Ideal.Quotient.liftₐ _ (u_S hr u)
+  have := (exist_factor hr u).choose_spec
+  intro x hx
+  apply this at hx
+  simp_all only [RingHom.mem_ker]
+
+include comm in
+lemma comm' : F.map (u_fac hr u) (pairs F hr (exist_factor hr u).choose).2 = F.map p η := by
+  rw [← comm]
+  sorry
+
+instance {R : Type*} [CommRing R] [IsLocalRing R] {I J : Ideal R} [Nontrivial (R ⧸ I)]
+    [Nontrivial (R ⧸ J)] (h : I ≤ J) : IsLocalHom (Ideal.Quotient.factor h) where
+  map_nonunit a := by
+    refine Submodule.Quotient.induction_on _ a fun a ↦ ?_
+    simp_all
+
+instance {R : Type*} [CommRing R] [Algebra Λ R] [IsLocalRing R] {I J : Ideal R} [Nontrivial (R ⧸ I)]
+    [Nontrivial (R ⧸ J)] (h : I ≤ J) : IsLocalHom (Ideal.Quotient.factorₐ Λ h) := by
+  apply AlgHom.isLocalHom_of_isLocalHom_toRingHom (h:=?_)
+  simp
+  infer_instance
+
+def map_R_ideals (n : ℕ) : R F hr ⟶ inclusionFunctor.obj (quotients F hr n) :=
+  ProArtinResAlg.ofHom (Ideal.Quotient.factorₐ Λ (iInf_le _ _))
+
+omit [IsComplete Λ] in
+@[simp]
+lemma map_R_ideals_mk (n : ℕ) (x : S) :
+    (map_R_ideals hr n).hom ((Ideal.Quotient.mk (ideal F hr)) x) = Ideal.Quotient.mk _ x := by
+  simp [map_R_ideals]
+
+omit small in
+lemma suff2 (h : ∃ v, v ≫ p = transmap F hr (Nat.le_succ q) ≫ u_fac hr u) :
+    ∃ u', u' ≫ inclusionFunctor.map p = u := by
+  obtain ⟨v, hv⟩ := h
+  use map_R_ideals _ _ ≫ inclusionFunctor.map v
+  rw [Category.assoc, ← Functor.map_comp, hv]
+  ext x
+  refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+  simp [- inclusionFunctor_obj_carrier]
+  rw [map_R_ideals_mk]
+  simp [u_fac, u_S]
+
+omit small in
+lemma issmall_aux_lem (x : pullbackinC (u_fac hr u) p) :
+    x ∈ RingHom.ker (fstinC (u_fac hr u) p).hom ↔ x.val.1 = 0 ∧ x.val.2 ∈ RingHom.ker p.hom := by
+  constructor <;> intro h
+  · have : x.val.1 = 0 := by
+      simpa using h
+    simp_all [← pullbackprop]
+  · rw [RingHom.mem_ker, fstinC_apply]
+    simp_all
+
+def issmall_aux_equiv : ↥(RingHom.ker (fstinC (u_fac hr u) p).hom) ≃ₗ[Λ] ↥(RingHom.ker p.hom) where
+  toFun x := ⟨x.val.val.2, ((issmall_aux_lem hr p u _).mp x.prop).2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun y := ⟨⟨(0, y.val), by simpa using y.2.symm⟩, by rw [issmall_aux_lem]; simp⟩
+  left_inv := by
+    rintro ⟨x, hx⟩
+    rw [issmall_aux_lem] at hx
+    simp only [Subtype.mk.injEq]
+    refine Subtype.ext (Prod.ext hx.1.symm rfl)
+  right_inv := by
+    intro y
+    simp
+
+instance : IsSmallExtension (fstinC (u_fac hr u) p) := by
+  rw [IsSmallExtension.isSmallExtension_iff_length_ker] at small ⊢
+  rw [← small]
+  apply (issmall_aux_equiv hr p u).length_eq
+
+omit small in
+include surj in
+lemma surj_fst : Surjective (fstinC (u_fac hr u) p).hom := by
+  intro y
+  obtain ⟨x, hx⟩ := surj ((u_fac hr u).hom y)
+  refine ⟨⟨(y, x), hx.symm⟩, ?_⟩
+  rw [fstinC_apply]
+
+omit small in
+include surj in
+lemma exist_w (i : Fin r) :
+    ∃ y, (fstinC (u_fac hr u) p).hom y = Ideal.Quotient.mk _ (MvPowerSeries.X i) :=
+  surj_fst hr p surj u (Ideal.Quotient.mk _ (MvPowerSeries.X i))
+
+omit small in
+include surj in
+def prew (i : Fin r) : pullbackinC (u_fac hr u) p := (exist_w hr p surj u i).choose
+
+omit small in
+include surj in
+@[simp]
+lemma prew_def (i : Fin r) :
+    (fstinC _ _).hom (prew hr p surj u i) = Ideal.Quotient.mk _ (MvPowerSeries.X i) :=
+  (exist_w hr p surj u i).choose_spec
+
+section topo
+
+local instance (X : ArtinResAlg Λ) : UniformSpace X := ⊥
+local instance (X : ArtinResAlg Λ) : DiscreteUniformity X := inferInstance
+local instance (X : ArtinResAlg Λ) : CompleteSpace X := inferInstance
+
+def hassumprew : MvPowerSeries.HasEval (prew hr p surj u) where
+  hpow := by
+    intro i
+    refine IsNilpotent.isTopologicallyNilpotent ?_
+    apply isNilpotent_mem_maximalIdeal
+    simp only [mem_maximalIdeal, mem_nonunits_iff]
+    rw [← isUnit_map_iff (fstinC _ _).hom]
+    rw [prew_def]
+    simp [MvPowerSeries.isUnit_iff_constantCoeff]
+  tendsto_zero := by simp only [Filter.cofinite_eq_bot, Filter.tendsto_bot]
+
+local instance (X : ArtinResAlg Λ) : @ContinuousSMul Λ X _ ⊥ _ :=
+  let _ : UniformSpace Λ := ⊥
+  have _ : DiscreteUniformity Λ := inferInstance
+  ⟨by
+    have inst' : DiscreteUniformity Λ := inferInstance
+    rw [@continuous_prod_of_discrete_left]
+    intro a
+    apply continuous_bot⟩
+
+def w : S →ₐ[Λ] pullbackinC (u_fac hr u) p :=
+  let _ : UniformSpace Λ := ⊥
+  have _ : DiscreteUniformity Λ := inferInstance
+  MvPowerSeries.aeval (hassumprew hr p surj u)
+
+attribute [-instance] topologicalRingQuotientTopology QuotientModule.Quotient.topologicalSpace
+
+open MvPowerSeries.WithPiTopology in
+omit small in
+lemma w_def' : (fstinC _ _).hom.comp (w hr p surj u) = Ideal.Quotient.mkₐ _ _ := by
+  let _ := proof1.instUniformSpaceCarrier (quotients F hr q)
+  let _ : UniformSpace Λ := ⊥
+  have _ : DiscreteUniformity Λ := inferInstance
+  have _ := proof1.instContinuousSMulCarrier (quotients F hr q)
+  rw [w, MvPowerSeries.comp_aeval]
+  convert MvPowerSeries.aeval_unique (ε:=Ideal.Quotient.mkₐ Λ (ideals F hr q)) ?_
+  · simpa using prew_def _ _ _ _ _
+  · apply continuous_of_continuousAt_zero
+    rw [ContinuousAt]
+    simp only [Ideal.Quotient.mkₐ_eq_mk, map_zero, nhds_discrete, Filter.pure_zero,
+      Filter.tendsto_zero, Ideal.Quotient.eq_zero_iff_mem]
+    apply Filter.Eventually.mono _ (maxideal_le _ _ _)
+    sorry
+  · apply continuous_bot
+
+end topo
+
+omit small in
+lemma w_def (x : S) : (w hr p surj u x).1.1 = Ideal.Quotient.mk _ x :=
+  congr($(w_def' hr p surj u) x)
+
+instance : IsLocalHom (w hr p surj u) where
+  map_nonunit a ha := by
+    rw [isunit_iff_fst_pullback, w_def] at ha
+    simp_all
+
+def w_C : ProArtinResAlg.of Λ S ⟶ inclusionFunctor.obj (pullbackinC (u_fac hr u) p) :=
+  ProArtinResAlg.ofHom (w hr p surj u)
+
+omit small in
+lemma w_prop :
+    (w_C hr p surj u) ≫ inclusionFunctor.map (fstinC (u_fac hr u) p) =
+    proartin_quot_mk (C:=ProArtinResAlg.of Λ S) (ideals F hr q) := by
+  ext
+  simp [w_C, proartin_quot_mk]
+  apply w_def
+
+omit small in
+lemma surj_w_fst : Surjective ((w_C hr p surj u) ≫ inclusionFunctor.map (fstinC _ _)).hom := by
+  rw [w_prop]
+  simp
+  apply proartin_quot_mk_surjective
+
+omit small in
+lemma suff3 (h : ∃ v, v ≫ (fstinC (u_fac hr u) p) = transmap F hr (Nat.le_succ q)) :
+    ∃ v, v ≫ p = transmap F hr (Nat.le_succ q) ≫ u_fac hr u := by
+  obtain ⟨v, hv⟩ := h
+  use v ≫ sndinC _ _
+  rw [Category.assoc]
+  have := (pullbackConeinC (u_fac hr u) p).condition
+  simp at this
+  rw [← this, ← Category.assoc, hv]
+
+omit small in
+lemma suff4' (h : ideals F hr (q + 1) ≤ RingHom.ker (w_C hr p surj u).hom) :
+    ∃ v, v ≫ (fstinC (u_fac hr u) p) = transmap F hr (Nat.le_succ q) := by
+  let v := ArtinResAlg.ofHom (B:=pullbackinC (u_fac hr u) p)
+    (Ideal.Quotient.liftₐ (ideals F hr (q + 1)) (w_C hr p surj u).hom h)
+  use v
+  have hv : proartin_quot_mk _ ≫ inclusionFunctor.map v = w_C hr p surj u := by
+    ext
+    simp [v, proartin_quot_mk]
+  have hw := w_prop hr p surj u
+  rw [← hv] at hw
+  ext x
+  refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+  simpa using congr(($hw).hom x)
+
+lemma mem_indstepset1 : RingHom.ker (w_C hr p surj u).hom ∈ indStepSet1 ⟨ideals F hr q⟩ := by
+  simp only [indStepSet1, Set.mem_setOf_eq]
+  constructor
+  · conv => rhs; rw [RingHom.ker_eq_comap_bot, ← IsSmallExtension.small (p:=(fstinC (u_fac hr u) p))]
+    rw [Ideal.mul_le]
+    intro a ha b hb
+    simp only [Ideal.mem_comap, map_mul]
+    apply Ideal.mul_mem_mul
+    · have : IsLocalHom (w_C hr p surj u).hom := ProArtinResAlg.Hom.isLocal (w_C hr p surj u)
+      simp_all [mem_maximalIdeal, mem_nonunits_iff]
+    · have := congr($(w_prop hr p surj u).hom b)
+      rw [← Submodule.Quotient.mk_eq_zero] at hb
+      simp_all [proartin_quot_mk]
+  · intro x hx
+    rw [← Submodule.Quotient.mk_eq_zero]
+    have : (w_C hr p surj u ≫ inclusionFunctor.map (fstinC _ _)).hom x = 0 := by
+      simp_all
+    simpa [w_prop] using this
+
+def ker_indstepset1 : indStepSet1 ⟨ideals F hr q⟩ :=
+  ⟨RingHom.ker (w_C hr p surj u).hom, mem_indstepset1 hr p surj u⟩
+
+variable {η : F.obj A'} (comm' :
+  F.map (u_fac hr u) (pairs F hr (exist_factor hr u).choose).2 = F.map p η)
+
+-- here we use [H1 F]
+include comm' in
+lemma exists_lift :
+    ∃ x : F.obj (pullbackinC (u_fac hr u) p), F.map (fstinC _ _) x = (pairs F hr q).2 := by
+  obtain ⟨x, hx⟩ := pullbackComparison_spec_surj_of_small (u_fac hr u) p ⟨((pairs F hr q).2, η), comm'⟩
+  use x
+  rw [← pullbackComparison_spec_fst, hx]
+
+-- maybe write this in some generality
+def iso_ker_of_surj (h : Surjective ⇑(w_C hr p surj u).hom) :
+    quot_C Λ (ker_indstepset1 hr p surj u).val ≅ pullbackinC (u_fac hr u) p :=
+  ArtinResAlg.ofEquiv (Y:=pullbackinC (u_fac hr u) p) (Ideal.quotientKerAlgEquivOfSurjective h)
+
+lemma iso_ker_of_surj_def (h : Surjective ⇑(w_C hr p surj u).hom) :
+    proartin_quot_mk _ ≫ inclusionFunctor.map (iso_ker_of_surj hr p surj u h).hom = w_C hr p surj u := by
+  ext
+  rfl
+
+lemma iso_ker_of_surj_comp (h : Surjective ⇑(w_C hr p surj u).hom) :
+    (iso_ker_of_surj hr p surj u h).inv ≫ transitionmap_C Λ (ker_indstepset1 hr p surj u).2.2 = fstinC _ _ := by
+  rw [Iso.inv_comp_eq]
+  ext x
+  refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+  have := iso_ker_of_surj_def hr p surj u h
+  apply_fun (· ≫ inclusionFunctor.map (fstinC _ _)) at this
+  rw [w_prop] at this
+  simpa using congr($(this).hom x).symm
+
+include comm' in
+lemma mem_indstepset2 (h : Surjective ⇑(w_C hr p surj u).hom) :
+    ker_indstepset1 hr p surj u ∈ indStepSet2 F ⟨ideals F hr q⟩ (pairs F hr q).2 := by
+  simp only [indStepSet2, Set.mem_setOf_eq]
+  obtain ⟨x, hx⟩ := exists_lift hr p u comm'
+  refine ⟨F.map (iso_ker_of_surj hr p surj u h).inv x, ?_⟩
+  rw [← FunctorToTypes.map_comp_apply, iso_ker_of_surj_comp, hx]
+
+include surj comm' in
+lemma suff4 : ∃ v, v ≫ (fstinC (u_fac hr u) p) = transmap F hr (Nat.le_succ q) := by
+  by_cases h : IsEssential (fstinC (u_fac hr u) p)
+  · have := proArtin_hom_surj h _ (surj_w_fst hr _ surj _)
+    apply suff4'
+    apply (indStepExists _ _ _).choose_spec.2
+      ⟨ker_indstepset1 hr p surj u, mem_indstepset2 hr p surj u comm' this⟩
+  · rw [lem14ii (surj_fst hr _ surj _)] at h
+    obtain ⟨s, hs⟩ := h
+    use transmap F hr (Nat.le_succ q) ≫ s
+    simp_all
+
+end smooth
+
+lemma prop1 : IsSmooth (nattrans_of F (procouple F hr).snd) := by
   rw [isSmooth_iff]
   intro A' A p surj small
   rw [smooth_def_map_surj_iff]
   intro u η comm
   simp [hR] at u
-  sorry
+  apply suff1
+  apply suff2
+  apply suff3
+  apply suff4 hr _ surj u (comm' hr p u comm)
 
-def hull : Hull F where
-  x := procouple F r
-  prop := ⟨prop1 F r, prop2 F r⟩
+theorem ishull [H2 F] [H3 F] : IsHull F (procouple F
+    (exists_xi2 F (Module.finrank (ResidueField Λ) (tangentSpace F)) (by simp_all))) :=
+  ⟨prop1 F _, prop2 F _⟩
 
 end proof1

@@ -7,7 +7,7 @@ variable {R M M' : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal 
 
 @[stacks 00DV "(9)"]
 lemma nakayama9 (h1 : IsNilpotent I) {N : Submodule R M} (h2 : I • N = N) : N = ⊥ := by
-  have (n) : I ^ n • N = N := by
+  have (n : ℕ) : I ^ n • N = N := by
     induction n
     · simp
     · rwa [pow_add, pow_one, mul_smul, h2]
@@ -60,7 +60,7 @@ lemma nakayama11 (h1 : IsNilpotent I) (f : M' →ₗ[R] M) :
   refine ⟨f x, ?_, y - f x, ?_, ?_⟩
   · exact LinearMap.mem_range_self f x
   · simp at hx
-    exact (Submodule.Quotient.eq (I • ⊤)).mp (id (Eq.symm hx))
+    exact (Submodule.Quotient.eq (I • ⊤)).mp hx.symm
   · abel
 
 alias surjective_of_surjective_mod_nilpotent := nakayama11

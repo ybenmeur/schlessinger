@@ -16,6 +16,7 @@ variable {Y : Type u} [CommRing Y] [Algebra Λ Y]
 variable {Z : Type u} [CommRing Z] [Algebra Λ Z]
 variable (f : X →ₐ[Λ] Z) (g : Y →ₐ[Λ] Z)
 
+/-! The subalgebra of `X × Y` defining the pullback of `f` and `g`.-/
 @[simps]
 def pullbackSubalgebra : Subalgebra Λ (Prod X Y) where
   carrier := {(x, y) : X × Y | f x = g y}
@@ -23,12 +24,17 @@ def pullbackSubalgebra : Subalgebra Λ (Prod X Y) where
   add_mem' := by aesop
   algebraMap_mem' := by aesop
 
+@[simp]
+lemma mem_pullbackSubalgebra (x : Prod X Y) : x ∈ pullbackSubalgebra f g ↔ f x.1 = g x.2 := by rfl
+
 lemma pullbackprop (x : pullbackSubalgebra f g) : f x.val.1 = g x.val.2 := x.2
 
+/-! The first projection from the pullback as an `AlgHom`. -/
 @[simps!]
 def pullbackSubalgebra_fst :
   pullbackSubalgebra f g →ₐ[Λ] X := (AlgHom.fst _ _ _).comp (Subalgebra.val _)
 
+/-! The second projection from the pullback as an `AlgHom`. -/
 @[simps!]
 def pullbackSubalgebra_snd :
   pullbackSubalgebra f g →ₐ[Λ] Y := (AlgHom.snd _ _ _).comp (Subalgebra.val _)
@@ -88,7 +94,9 @@ instance isLocalHom_fst : IsLocalHom (pullbackSubalgebra_fst f g) where
 instance isLocalHom_snd : IsLocalHom (pullbackSubalgebra_snd f g) where
   map_nonunit := by simp [isunit_iff_fst_pullback, isunit_iff_pullback]
 
-variable [IsArtinResAlg Λ X] [IsArtinResAlg Λ Y] [IsArtinResAlg Λ Z]
+variable [IsLocalRing X] [IsArtinianRing X] [IsResidueAlgebra Λ X] [IsLocalHom (algebraMap Λ X)]
+variable [IsLocalRing Y] [IsArtinianRing Y] [IsResidueAlgebra Λ Y] [IsLocalHom (algebraMap Λ Y)]
+variable [IsLocalRing Z] [IsArtinianRing Z] [IsResidueAlgebra Λ Z] [IsLocalHom (algebraMap Λ Z)]
 
 instance : IsResidueAlgebra Λ (pullbackSubalgebra f g) :=
   IsResidueAlgebra.isResidueAlg_of_localHom (pullbackSubalgebra_fst f g)
@@ -101,11 +109,11 @@ instance instIsArtinianPullback : IsArtinianRing (pullbackSubalgebra f g) := by
   apply isArtinian_of_submodule_of_artinian
   exact isArtinian_prod
 
------ why slow
--- @[simps!]
+/-! The pullback object in `ArtinResAlg Λ` -/
 def pullbackinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : ArtinResAlg Λ :=
   ArtinResAlg.of Λ ↥(pullbackSubalgebra f.hom g.hom)
 
+/-! The first projection of the pullback in `ArtinResAlg Λ` -/
 def fstinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ X :=
   ArtinResAlg.ofHom (pullbackSubalgebra_fst f.hom g.hom)
 
@@ -113,6 +121,7 @@ def fstinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f 
 lemma fstinC_apply {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (x : pullbackinC f g) :
     (fstinC _ _).hom x = x.val.1 := rfl
 
+/-! The second projection of the pullback in `ArtinResAlg Λ` -/
 def sndinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f g ⟶ Y :=
   ArtinResAlg.ofHom (pullbackSubalgebra_snd f.hom g.hom)
 
@@ -120,11 +129,13 @@ def sndinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : pullbackinC f 
 lemma sndinC_apply {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) (x : pullbackinC f g) :
     (sndinC _ _).hom x = x.val.2 := rfl
 
+/-! The `PullbackCone` defining the pullback.  -/
 def pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : PullbackCone f g :=
   PullbackCone.mk (fstinC f g) (sndinC f g) <| by
   ext
   apply pullbackprop
 
+/-! The lift of a `PullbackCone` over `f` and `g` as an `AlgHom`. -/
 @[simps!]
 def lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g) :
     s.pt →ₐ[Λ] (pullbackSubalgebra f.hom g.hom) :=
@@ -150,9 +161,11 @@ lemma sndinC_lift_alghom {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s
 -- this is so slow....
 -- set_option profiler true
 
+/-! The lift of a `PullbackCone` over `f` and `g` as an morphism. -/
 def pullbackinC_lift {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z} (s : PullbackCone f g) :
     s.pt ⟶ (pullbackinC f g) := ArtinResAlg.ofHom (lift_alghom s)
 
+/-! `pullbackConeinC f g` is a limit -/
 def isLimit_pullbackConeinC {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
     IsLimit (pullbackConeinC f g) :=
   PullbackCone.IsLimit.mk _ pullbackinC_lift (by rfl_cat) (by rfl_cat) <| by
@@ -188,7 +201,7 @@ lemma pullbackinC_lift_fstinC {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ 
 @[simp]
 lemma pullbackinC_lift_fstinC_apply {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
     (s : PullbackCone f g) (x : s.pt) :
-    (fstinC _ _).hom ((pullbackinC_lift s).hom x)  = s.fst.hom x := rfl
+    ((pullbackinC_lift s).hom x).val.1 = s.fst.hom x := rfl
 
 @[simp]
 lemma pullbackinC_lift_sndinC {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
@@ -198,7 +211,7 @@ lemma pullbackinC_lift_sndinC {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ 
 @[simp]
 lemma pullbackinC_lift_sndinC_apply {X Y Z : ArtinResAlg Λ} {f : X ⟶ Z} {g : Y ⟶ Z}
     (s : PullbackCone f g) (x : s.pt) :
-    (sndinC _ _).hom ((pullbackinC_lift s).hom x)  = s.snd.hom x := rfl
+    ((pullbackinC_lift s).hom x).val.2 = s.snd.hom x := rfl
 
 instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g := by
   refine HasLimit.mk ?_
@@ -208,6 +221,27 @@ instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) : HasPullback f g 
 instance : HasPullbacks (ArtinResAlg Λ) :=
   hasPullbacks_of_hasLimit_cospan _
 
+/-! The arbitrary pullback given by `pullback` is isomorphic to `pullbackinC` -/
 noncomputable def pullbackiso {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
     pullback f g ≅ pullbackinC f g :=
   (IsLimit.conePointUniqueUpToIso (pullback.isLimit f g) (isLimit_pullbackConeinC f g))
+
+@[simp]
+lemma pullbackiso_hom_fst {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (pullbackiso f g).hom ≫ fstinC _ _ = pullback.fst _ _ := by rfl
+
+@[simp]
+lemma pullbackiso_hom_snd {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (pullbackiso f g).hom ≫ sndinC _ _ = pullback.snd _ _ := by rfl
+
+@[simp]
+lemma pullbackiso_inv_fst {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (pullbackiso f g).inv ≫ pullback.fst _ _ = fstinC _ _ := by
+  rw [Iso.inv_comp_eq]
+  apply pullbackiso_hom_fst
+
+@[simp]
+lemma pullbackiso_inv_snd {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (pullbackiso f g).inv ≫ pullback.snd _ _ = sndinC _ _ := by
+  rw [Iso.inv_comp_eq]
+  apply pullbackiso_hom_snd

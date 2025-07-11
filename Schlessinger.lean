@@ -5,6 +5,7 @@ import Schlessinger.Categories.LocalAlg
 import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.Products
 import Schlessinger.Categories.Prolimit
+import Schlessinger.Categories.Quotient
 import Schlessinger.Categories.Terminal
 import Schlessinger.Categories.VectorSpace
 import Schlessinger.Defs.Completion

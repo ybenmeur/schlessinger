@@ -96,7 +96,7 @@ lemma exact [IsResidueAlgebra Λ X] :
       obtain ⟨y, z, hc⟩ := this
       subst hc
       use Submodule.Quotient.mk y
-      simp only [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, f₁]
+      simp only [f₁]
       rw [← Ideal.toCotangent_apply, Ideal.mapCotangent_toCotangent, Ideal.toCotangent_apply,
         Submodule.Quotient.eq, mem_submodule_submodule]
       simp [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, smul_eq_mul,

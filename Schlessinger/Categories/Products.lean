@@ -120,24 +120,23 @@ lemma productlift_sndinC {W X Y : ArtinResAlg Λ}
     (f : W ⟶ X) (g : W ⟶ Y) : productlift f g ≫ sndinC _ _ = g := rfl
 
 @[simp]
-lemma productlift_fst_apply {W X Y : ArtinResAlg Λ}
-    (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
-    (productcone X Y).fst.hom ((productlift f g).hom x) = f.hom x := rfl
+lemma productcone_fst {X Y : ArtinResAlg Λ} :
+    (productcone X Y).fst = fstinC _ _ := rfl
 
 @[simp]
-lemma productlift_snd_apply {W X Y : ArtinResAlg Λ}
-    (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
-    (productcone X Y).snd.hom ((productlift f g).hom x) = g.hom x := rfl
+lemma productcone_snd {X Y : ArtinResAlg Λ} :
+    (productcone X Y).snd = sndinC _ _ := rfl
+
 
 @[simp]
 lemma productlift_fstinC_apply {W X Y : ArtinResAlg Λ}
     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
-    (fstinC _ _).hom ((productlift f g).hom x) = f.hom x := rfl
+    ((productlift f g).hom x).val.1 = f.hom x := rfl
 
 @[simp]
 lemma productlift_sndinC_apply {W X Y : ArtinResAlg Λ}
     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
-    (sndinC _ _).hom ((productlift f g).hom x) = g.hom x := rfl
+    ((productlift f g).hom x).val.2 = g.hom x := rfl
 
 variable {Λ} in
 noncomputable def prodiso (X Y : ArtinResAlg Λ) :
@@ -174,6 +173,7 @@ noncomputable scoped instance (priority:=low) : Module Λ M := RestrictScalars.m
 
 scoped instance : IsScalarTower Λ k M := RestrictScalars.isScalarTower _ _ _
 
+noncomputable
 scoped instance : Module kᵐᵒᵖ M := Commutative.RightModule.instModuleMulOpposite_schlessinger _ _
 
 scoped instance : IsCentralScalar k M := Commutative.RightModule.instIsCentralScalar_schlessinger _ _
@@ -187,6 +187,7 @@ scoped instance : IsCentralScalar k M := Commutative.RightModule.instIsCentralSc
 noncomputable def tsze_C : ArtinResAlg Λ := .of Λ (tsze k M)
 
 @[simps!]
+noncomputable
 def tsze_C_fst : tsze_C Λ M ⟶ residueField := ofHom (fstHom _ _ _)
 
 lemma tsze_C_fst_hom : tsze_C_fst Λ M = toResidueField _:= Subsingleton.elim _ _
@@ -210,14 +211,17 @@ noncomputable def tsze_functor : FGModuleCat k ⥤ ArtinResAlg Λ where
   map_comp _ _ := by ext; simp [tsze_C_map, tsze_C, map_comp_map]
 
 @[simp]
+noncomputable
 def prodfst := FGModuleCat.ofHom (LinearMap.fst k M N)
 @[simp]
+noncomputable
 def prodsnd := FGModuleCat.ofHom (LinearMap.snd k M N)
 
 @[simps!]
 noncomputable def tsze_prod_cone : BinaryFan (tsze_C Λ M) (tsze_C Λ N) :=
   BinaryFan.mk (tsze_functor.map (prodfst Λ M N)) (tsze_functor.map (prodsnd Λ M N))
 
+noncomputable
 def fstHom_C : tsze_C Λ M ⟶ ArtinResAlg.of Λ k := ArtinResAlg.ofHom (fstHom Λ k M)
 
 variable {Λ M N} in
@@ -235,7 +239,7 @@ lemma fst_eq {A : ArtinResAlg Λ} (f : A ⟶ tsze_C Λ M) (g : A ⟶ tsze_C Λ N
 noncomputable def tsze_prod_lift (s : BinaryFan (tsze_C Λ M) (tsze_C Λ N)) :
     s.pt →ₐ[Λ] tsze k (M × N) where
   toFun x := inlHom _ _ (s.fst.hom x).fst + inrHom _ _ ((s.fst.hom x).snd, (s.snd.hom x).snd)
-  map_one' := by simp
+  map_one' := by simp; rfl
   map_mul' x y := by
     simp only [tsze_C]
     ext
@@ -244,7 +248,7 @@ noncomputable def tsze_prod_lift (s : BinaryFan (tsze_C Λ M) (tsze_C Λ N)) :
     · have := fst_eq s.fst s.snd x
       have := fst_eq s.fst s.snd y
       simp_all [tsze_C]
-  map_zero' := by simp
+  map_zero' := by simp; rfl
   map_add' x y := by
     ext
     · simp [tsze_C]
@@ -259,7 +263,7 @@ noncomputable def tsze_prod_limit : IsLimit (tsze_prod_cone Λ M N) := by
   apply BinaryFan.isLimitMk (tsze_prod_lift_hom Λ M N)
   · intro s
     ext x
-    simp [tsze_prod_lift_hom, tsze_prod_lift, tsze_C_map, tsze_C, map_comp_map]
+    simp [tsze_prod_lift_hom, tsze_prod_lift, tsze_C_map, tsze_C]
     ext <;> simp
   · intro s
     ext x
@@ -290,7 +294,7 @@ noncomputable def iso_terminal : tsze_C Λ (FGModuleCat.of k PUnit.{u + 1}) ≅ 
     simp
 
 instance : PreservesLimit (Functor.empty.{0} (FGModuleCat k)) tsze_functor := by
-  apply preservesLimit_of_preserves_limit_cone isZero_zero.isTerminal
+  apply preservesLimit_of_preserves_limit_cone vs.isZero_zero.isTerminal
   apply (isLimitMapConeEmptyConeEquiv _ _).symm _
   exact IsTerminal.ofIso isTerminalResidueField (iso_terminal Λ).symm
 
@@ -300,7 +304,7 @@ instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor (Λ:=Λ)) 
 instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) F :=
   CategoryTheory.Limits.preservesLimitsOfShape_pempty_of_preservesTerminal _
 
-instance : PreservesLimitsOfShape (Discrete.{0} PEmpty) (tsze_functor ⋙ F) :=
+instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor ⋙ F) :=
   comp_preservesLimitsOfShape _ _
 
 variable [PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F)]

@@ -58,9 +58,8 @@ noncomputable def ringEquivSum' : MvPowerSeries (σ ⊕ τ) R ≃+* MvPowerSerie
     ext f g
     rw [coeff_mul]
     simp [coeff_apply]
-    simp only [← coeff_apply, coeff_mul, map_sum]
-    simp only [coeff_apply, equivSum_apply, ← Finsupp.equivCongrLeft_apply,
-      ← Finsupp.equivCongrLeft_symm]
+    simp only [← coeff_apply, coeff_mul]
+    simp only [coeff_apply, equivSum_apply]
     rw [← Finset.sum_product' (Finset.antidiagonal f) (Finset.antidiagonal g) (fun x_1 x_2 ↦ x (x_1.1.sumElim x_2.1) * y (x_1.2.sumElim x_2.2))]
     apply Finset.sum_equiv (auxequiv σ τ)
     · intro i
@@ -82,7 +81,7 @@ noncomputable def ringEquivSum' : MvPowerSeries (σ ⊕ τ) R ≃+* MvPowerSerie
       ext a ; cases a <;> simp
   map_add' := by intros; ext; rw [map_add]; rfl
 
-def subsingleton_equiv [IsEmpty σ] : MvPowerSeries σ R ≃+* R where
+noncomputable def subsingleton_equiv [IsEmpty σ] : MvPowerSeries σ R ≃+* R where
   toFun x := constantCoeff _ _ x
   invFun x := fun n ↦ x
   left_inv := by intro; ext; simp [← coeff_zero_eq_constantCoeff_apply, coeff_apply]; congr; subsingleton

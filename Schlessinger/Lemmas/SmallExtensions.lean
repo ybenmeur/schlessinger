@@ -15,15 +15,15 @@ variable {A B : ArtinResAlg Λ} (p : B ⟶ A) (h : Surjective p.hom)
 
 class IsSmallExtension : Prop where
   principal : IsPrincipal <| ker p.hom
-  nonZero : ker p.hom ≠ 0
-  small : maximalIdeal B * (ker p.hom) = 0
+  nonZero : ker p.hom ≠ ⊥
+  small : maximalIdeal B * (ker p.hom) = ⊥
 
 namespace IsSmallExtension
 
 lemma lem : IsSmallExtension p → IsAtom (ker p.hom) := by
   rintro ⟨⟨r, hr⟩, b, c⟩
   refine isAtom_iff_le_of_ge.mpr ⟨b, fun I h1 h2 x hx ↦ ?_⟩
-  simp_all only [Ideal.submodule_span_eq, zero_eq_bot, ne_eq, Ideal.span_singleton_eq_bot]
+  simp_all only [Ideal.submodule_span_eq, ne_eq, Ideal.span_singleton_eq_bot]
   rw [Ideal.mem_span_singleton] at hx
   obtain ⟨s, hs⟩ := hx
   subst hs
@@ -33,7 +33,7 @@ lemma lem : IsSmallExtension p → IsAtom (ker p.hom) := by
   obtain ⟨si, hsi⟩ := h2
   subst hsi
   have : IsUnit si := by
-    rw [← @IsLocalRing.not_mem_maximalIdeal]
+    rw [← @IsLocalRing.notMem_maximalIdeal]
     intro h
     rw [mul_comm] at hi'
     apply hi'
@@ -57,7 +57,7 @@ lemma lem' : IsAtom (ker p.hom) → IsSmallExtension p := by
   · apply h.2
     by_contra hc
     simp only [lt_iff_le_and_ne, Ideal.mul_le_left, ne_eq, true_and, not_not] at hc
-    have (n) : maximalIdeal B ^ n * ker p.hom = ker p.hom := by
+    have (n : ℕ) : maximalIdeal B ^ n * ker p.hom = ker p.hom := by
       induction n
       · simp
       · rwa [pow_add, pow_one, mul_assoc, hc]
@@ -70,6 +70,12 @@ lemma lem' : IsAtom (ker p.hom) → IsSmallExtension p := by
 
 /-- A morphism is a small extension if and only if its kernel is a minimal nonzero ideal. -/
 lemma isSmallExtension_iff : IsSmallExtension p ↔ IsAtom (ker p.hom) := ⟨lem p, lem' p⟩
+
+/-- A morphism in `ArtinResAlg Λ` is a small extension if and only if
+its kernel has length `1` over `Λ`. -/
+lemma isSmallExtension_iff_length_ker [IsLocalRing Λ] :
+    IsSmallExtension p ↔ Module.length Λ (ker p.hom) = 1 := by
+  rw [isSmallExtension_iff, ←  isSimpleModule_iff_isAtom, ← Module.length_eq_one_iff, length_eq Λ]
 
 /-- A surjective morphism is a small extension if and only if it reduces length by `1`. -/
 lemma isSmallExtension_iff_length [IsLocalRing Λ] (h : Surjective p.hom) :
@@ -89,7 +95,7 @@ by small extensions, then it is true for any surjective morphism. -/
 @[elab_as_elim]
 theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂) → Prop}
     (p : B ⟶ A) (h : Surjective p.hom)
-    (h0 : ∀ {A₁ A₂ : ArtinResAlg Λ} (q : A₁ ⟶ A₂), Bijective q.hom → C q)
+    (h0 : ∀ {A₁ A₂ : ArtinResAlg Λ} (q : A₁ ⟶ A₂), IsIso q → C q)
     (ih : ∀ {A₁ A₂ A₃ : ArtinResAlg Λ} (q₁ : A₁ ⟶ A₂) (q₂ : A₂ ⟶ A₃),
       Surjective q₁.hom → IsSmallExtension q₁ → Surjective q₂.hom → C q₂ → C (q₁ ≫ q₂)) : C p := by
   nontriviality B
@@ -102,6 +108,7 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
   · by_cases hk : ker p.hom = ⊥
     · apply h0
       rw [← injective_iff_ker_eq_bot] at hk
+      apply ArtinResAlg.isIso_of_bijective
       exact ⟨hk, h⟩
     · have ⟨N, ⟨eq, ne⟩, min⟩ := wellFounded_lt.has_min {N | N ≤ ker p.hom ∧ N ≠ ⊥}
         ⟨_, le_refl _, hk⟩
@@ -141,21 +148,21 @@ variable [IsSmallExtension p] -- [IsLocalRing Λ]
 lemma istorsion : Module.IsTorsionBySet B (ker p.hom) (maximalIdeal B) := by
   rintro ⟨x, hx⟩ ⟨r, hr⟩
   simp
-  rw [← Ideal.mem_bot, bot_eq_zero]
+  rw [← Ideal.mem_bot]
   rw [← IsSmallExtension.small (p:=p)]
   apply mul_mem_mul
   · simp_all
-  · simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff, SetLike.coe_mem]
+  · simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff]
 
 lemma istorsion' [IsLocalRing Λ] : Module.IsTorsionBySet Λ (ker p.hom) (maximalIdeal Λ) := by
   rintro ⟨x, hx⟩ ⟨r, hr⟩
   simp
-  rw [← Ideal.mem_bot, bot_eq_zero]
+  rw [← Ideal.mem_bot]
   rw [← IsSmallExtension.small (p:=p)]
   rw [Algebra.smul_def]
   apply mul_mem_mul
   · simp_all
-  · simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff, SetLike.coe_mem]
+  · simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff]
 
 end IsSmallExtension
 
