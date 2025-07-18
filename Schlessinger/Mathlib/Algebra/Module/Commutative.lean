@@ -23,3 +23,6 @@ scoped instance : IsCentralScalar R M where
 
 @[simp]
 lemma op_smul (r : R) (x : M) : (op r) • x = r • x := rfl
+
+-- bad diamond when `M = R` because of Semiring.toOppositeModule that defines `(op r) • x = x * r`
+-- for non necessarily commutative semirings

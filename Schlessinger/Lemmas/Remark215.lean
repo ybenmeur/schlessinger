@@ -1,5 +1,6 @@
 import Schlessinger.Lemmas.SmallExtensions
 import Schlessinger.Categories.Products
+import Schlessinger.Theorem.Defs
 
 -- set_option profiler true
 
@@ -201,3 +202,160 @@ noncomputable def iso : pullbackinC p p ≅ pullbackproduct B (tsze_C Λ (I p)) 
         refine Subtype.ext ?_
         -- change x.val.1 + x.val.2.2.val - x.val.1 = x.val.2.2.val
         exact add_sub_cancel_left x.val.1 x.val.2.2.val
+
+@[simp]
+lemma iso_hom_fst : (iso p).hom ≫ fstinC _ _ = fstinC _ _ := rfl
+@[simp]
+lemma iso_inv_fst : (iso p).inv ≫ fstinC _ _ = fstinC _ _ := rfl
+
+@[simp]
+lemma iso_hom_snd : (iso p).hom ≫ sndinC _ _ = hom2 p := rfl
+@[simp]
+lemma iso_inv_snd : (iso p).inv ≫ sndinC _ _ = inv2 p := rfl
+
+noncomputable section action
+
+open Limits
+
+variable (F : ArtinResAlg Λ ⥤ Type u) [H2 F] [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
+
+def auxiso1 [H2 F] :
+    F.obj (pullbackproduct B (tsze_C Λ (I p))) ≅ F.obj B × F.obj (tsze_C Λ (I p)) := by
+  refine ?_ ≪≫ PreservesLimitPair.iso F B (tsze_functor.obj (I p)) ≪≫ ?_
+  · apply F.mapIso
+    exact (prodiso B (tsze_functor.obj (I p))).symm
+  · exact Types.binaryProductIso (F.obj B) (F.obj (tsze_functor.obj (I p)))
+
+@[simp]
+lemma auxiso1_hom_fst : (auxiso1 p F).hom ≫ Prod.fst = F.map (fstinC _ _) := by
+  simp [auxiso1, ← F.map_comp]
+@[simp]
+lemma auxiso1_hom_snd : (auxiso1 p F).hom ≫ Prod.snd = F.map (sndinC _ _) := by
+  simp [auxiso1, ← F.map_comp]
+@[simp]
+lemma auxiso1_inv_fst : (auxiso1 p F).inv ≫ F.map (fstinC _ _) = Prod.fst := by
+  simp [auxiso1, ← F.map_comp]
+@[simp]
+lemma auxiso1_inv_snd : (auxiso1 p F).inv ≫ F.map (sndinC _ _) = Prod.snd := by
+  simp [auxiso1, ← F.map_comp]
+
+@[simp]
+lemma auxiso1_hom_fst_apply (x) : ((auxiso1 p F).hom x).1 = F.map (fstinC _ _) x :=
+  congrFun (auxiso1_hom_fst _ _) x
+@[simp]
+lemma auxiso1_hom_snd_apply (x)  : ((auxiso1 p F).hom x).2 = F.map (sndinC _ _) x :=
+  congrFun (auxiso1_hom_snd _ _) x
+@[simp]
+lemma auxiso1_inv_fst_apply (x)  : F.map (fstinC _ _) ((auxiso1 p F).inv x) = x.1 :=
+  congrFun (auxiso1_inv_fst _ _) x
+@[simp]
+lemma auxiso1_inv_snd_apply (x)  : F.map (sndinC _ _) ((auxiso1 p F).inv x) = x.2 :=
+  congrFun (auxiso1_inv_snd _ _) x
+
+def auxmap2 : F.obj (pullbackinC p p) ⟶ Types.PullbackObj (F.map p) (F.map p) :=
+  F.map (pullbackiso p p).inv ≫ pullbackComparison F p p ≫
+    (Types.pullbackIsoPullback (F.map p) (F.map p)).hom
+
+def action : F.obj B × F.obj (tsze_C Λ (I p)) → Types.PullbackObj (F.map p) (F.map p) :=
+  (auxiso1 p F).inv ≫ F.map (iso p).inv ≫ auxmap2 p F
+
+@[simp]
+lemma action_fst' : action p F ≫ (Types.pullbackCone _ _).fst = Prod.fst := by
+  rw [action, auxiso1, auxmap2]
+  have : (Types.pullbackIsoPullback (F.map p) (F.map p)).hom ≫
+    (Types.pullbackCone _ _).fst = pullback.fst _ _ := rfl
+  simp_all [← F.map_comp]
+
+@[simp]
+lemma action_fst (x : F.obj B × F.obj (tsze_C Λ (I p))) : (action p F x).val.1 = x.1 :=
+  congrFun (action_fst' p F) x
+
+@[simp]
+lemma action_snd' : action p F ≫ (Types.pullbackCone _ _).snd =
+    (auxiso1 p F).inv ≫ F.map (inv2 p) := by
+  rw [action, auxiso1, auxmap2]
+  have : (Types.pullbackIsoPullback (F.map p) (F.map p)).hom ≫
+    (Types.pullbackCone _ _).snd = pullback.snd _ _ := rfl
+  simp_all only [PullbackCone.mk_π_app, PullbackCone.mk_pt, tsze_functor_obj, Functor.mapIso_symm,
+    Iso.trans_inv, Iso.symm_inv, Functor.mapIso_hom, Category.assoc, pullbackComparison_comp_snd,
+    Iso.cancel_iso_inv_left, ← F.map_comp]
+  simp
+
+@[simp]
+lemma action_snd (x : F.obj B × F.obj (tsze_C Λ (I p))) :
+    (action p F x).val.2 = F.map (inv2 p) ((auxiso1 p F).inv x) :=
+  congrFun (action_snd' p F) x
+
+lemma action_surj [H1 F] : Surjective (action p F) := by
+  rw [action, auxmap2]
+  apply Surjective.comp
+  · apply Surjective.comp
+    · apply Surjective.comp
+      · apply Surjective.comp
+        · apply surjective_of_epi
+        · apply H1.cond _  _ ‹_›
+      · apply surjective_of_epi
+    · apply surjective_of_epi
+  · apply surjective_of_epi
+
+lemma action_bij [H4 F] : Bijective (action p F) := by
+  rw [action, auxmap2]
+  have := H4.cond (F:=F) p ‹_›
+  constructor
+  · apply injective_of_mono
+  · apply surjective_of_epi
+
+variable {F} {G : ArtinResAlg Λ ⥤ Type u} [H2 G] [PreservesLimit.{0} (Functor.empty (ArtinResAlg Λ)) G]
+  (η : G ⟶ F)
+
+instance [IsIso (η.app dualNumber_C)] : IsIso (η.app (tsze_C Λ (I p))) := sorry
+
+@[simps]
+def app1 : G.obj B × G.obj (tsze_C Λ (I p)) → F.obj B × F.obj (tsze_C Λ (I p)) :=
+  fun x ↦ (η.app _ x.1, η.app _ x.2)
+
+omit [H2 F] [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] [H2 G]
+  [PreservesLimit (Functor.empty (ArtinResAlg Λ)) G] in
+lemma app1_def (x) : app1 p η x = (η.app _ x.1, η.app _ x.2) := rfl
+
+@[simps]
+def app2 : Types.PullbackObj (G.map p) (G.map p) → Types.PullbackObj (F.map p) (F.map p) :=
+  fun x ↦ ⟨(η.app _ x.val.1, η.app _ x.val.2), by
+    have := (congrFun (η.naturality p) x.val.1).symm
+    have := (congrFun (η.naturality p) x.val.2).symm
+    simp_all [x.2]⟩
+
+lemma appcomm_aux : app1 p η ≫ (auxiso1 p F).inv = (auxiso1 p G).inv ≫ η.app _ := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp (auxiso1 p G)]
+  ext x
+  · have := η.naturality (fstinC B.toResidueField (tsze_C Λ (I p)).toResidueField)
+    simpa [-NatTrans.naturality] using congrFun this x
+  · have := η.naturality (sndinC B.toResidueField (tsze_C Λ (I p)).toResidueField)
+    simpa [-NatTrans.naturality] using congrFun this x
+
+lemma appcomm (x) : action p F (app1 p η x) = app2 p η (action p G x) := by
+  ext
+  · simp
+  · have := congrFun (η.naturality (inv2 p)) ((auxiso1 p G).inv x)
+    simp at this
+    simp [this]
+    apply congrArg
+    simpa using congrFun (appcomm_aux p η) x
+
+lemma exist_of_surj [H1 F] (h : Surjective (η.app (tsze_C Λ (I p)))) (x1 : G.obj B) (x2 : F.obj B)
+    (h12 : (F.map p) (η.app _ x1) = (F.map p) x2) :
+    ∃ y : G.obj B, (G.map p) y = (G.map p) x1 ∧  η.app _ y = x2 := by
+  obtain ⟨⟨x', σ⟩, hσ⟩ := action_surj p F ⟨(η.app _ x1, x2), h12⟩
+  obtain ⟨σ', rfl⟩ := h σ
+  use (action p G (x1, σ')).val.2
+  constructor
+  · rw [← (action p G (x1, σ')).2]
+    simp
+  · have : x' = η.app B x1 := by
+      apply_fun Subtype.val at hσ
+      apply_fun Prod.fst at hσ
+      simpa using hσ
+    rw [this, ← app1_def _ _ (x1, σ'), appcomm] at hσ
+    simpa using congr(Prod.snd (Subtype.val $hσ))
+
+end action

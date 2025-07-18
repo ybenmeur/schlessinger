@@ -35,6 +35,7 @@ import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.RelativeCotangentSpace.Derivations
 import Schlessinger.RelativeCotangentSpace.MvPowerSeries
 import Schlessinger.Theorem.Defs
+import Schlessinger.Theorem.H2
 import Schlessinger.Theorem.Lemmas
 import Schlessinger.Theorem.Proof1
 import Schlessinger.Theorem.Theorem

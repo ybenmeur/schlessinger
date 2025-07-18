@@ -1,10 +1,14 @@
 import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.TrivSqZeroExt
+import Schlessinger.Theorem.Lemmas
 import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Schlessinger.Mathlib.Algebra.Module.Commutative
+
+-- set_option profiler true
 
 open IsLocalRing TrivSqZeroExt MvPowerSeries Finsupp
 
-variable {Λ : Type*} [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
+variable {Λ : Type*} [CommRing Λ] [IsLocalRing Λ]
 variable {r : ℕ} -- this should works for σ instead of Fin r but it needs slight adjustment
 section test
 
@@ -13,35 +17,77 @@ local notation "𝓴" => ResidueField Λ
 local notation "tsze" => TrivSqZeroExt 𝓴 (Fin r → 𝓴)
 local notation "t" => denom_ideal Λ MPS
 
-omit [IsNoetherianRing Λ] in
+-- this instance makes a bad diamond
+attribute [-instance] Semiring.toOppositeModule
+attribute [instance] Commutative.RightModule.instIsCentralScalar_schlessinger
+  Commutative.RightModule.instModuleMulOpposite_schlessinger
+-- open Commutative.RightModule in
+-- noncomputable instance : Module 𝓴ᵐᵒᵖ 𝓴 := inferInstance
+-- open Commutative.RightModule in
+-- instance : IsCentralScalar 𝓴 𝓴 := Commutative.RightModule.instIsCentralScalar_schlessinger _ _
+
 lemma mem_maxideal_sq1 (x : MPS) : x ∈ maximalIdeal MPS ^ 2 →
     constantCoeff _ _ x ∈ maximalIdeal Λ ^ 2 ∧ ∀ i, coeff _ (single i 1) x ∈ maximalIdeal Λ := by
-  intro hx
-  rw [sq, ← smul_eq_mul] at hx
-  refine Submodule.smul_induction_on hx ?_ ?_
-  · intro a ha b hb
-    simp only [smul_eq_mul, map_mul]
-    constructor
-    · rw [sq]
-      apply Ideal.mul_mem_mul <;> simp_all [isUnit_iff_constantCoeff]
-    · simp [coeff_mul, - mem_maximalIdeal]
-      intro i
-      apply sum_mem
-      intro
-      | (0, 1), hc => simp_all [isUnit_iff_constantCoeff]
-      | (1, 0), hc => simp_all [isUnit_iff_constantCoeff]
-  · intro x y hx hy
-    simp only [map_add]
-    constructor
-    · apply add_mem <;> simp_all
-    · intro i
-      apply add_mem <;> simp_all
+  rw [mem_maximalideal_pow]
+  intro h
+  constructor
+  · have := h (0 : Fin r →₀ ℕ)
+    simp_all
+  · intro i
+    have := h (single i 1)
+    simp_all
+  -- intro hx
+  -- rw [sq, ← smul_eq_mul] at hx
+  -- refine Submodule.smul_induction_on hx ?_ ?_
+  -- · intro a ha b hb
+  --   simp only [smul_eq_mul, map_mul]
+  --   constructor
+  --   · rw [sq]
+  --     apply Ideal.mul_mem_mul <;> simp_all [isUnit_iff_constantCoeff]
+  --   · simp [coeff_mul, - mem_maximalIdeal]
+  --     intro i
+  --     apply sum_mem
+  --     intro
+  --     | (0, 1), hc => simp_all [isUnit_iff_constantCoeff]
+  --     | (1, 0), hc => simp_all [isUnit_iff_constantCoeff]
+  -- · intro x y hx hy
+  --   simp only [map_add]
+  --   constructor
+  --   · apply add_mem <;> simp_all
+  --   · intro i
+  --     apply add_mem <;> simp_all
 
--- this is annoying
 lemma mem_maxideal_sq2 (x : MPS) :
     (constantCoeff _ _ x = 0 ∧ ∀ i, coeff _ (single i 1) x = 0)
     → x ∈ maximalIdeal MPS ^ 2 := by
-  sorry
+  rw [mem_maximalideal_pow]
+  intro h n
+  generalize hy : n.degree = y
+  match y with
+  | 0 =>
+    convert Ideal.zero_mem _
+    rw [degree_eq_zero_iff] at hy
+    rw [hy]
+    exact h.1
+  | 1 =>
+    convert Ideal.zero_mem _
+    obtain ⟨i, rfl⟩ : ∃ i, n = single i 1 := by
+      obtain ⟨i, hi⟩ : ∃ i, n i ≠ 0 := by
+        by_contra h
+        rw [Finsupp.degree_eq_sum] at hy
+        simp_all
+      have hle := hy ▸ Finsupp.le_degree i n
+      use i
+      ext j
+      replace hi : n i = 1 := by omega
+      by_cases hij : j = i
+      · simp_all
+      · rw [degree_eq_sum, ← hi] at hy
+        rw [single_eq_of_ne (Ne.intro hij).symm]
+        rw [Fintype.sum_eq_add_sum_compl i] at hy
+        simp_all
+    exact h.2 i
+  | _ + 2 => simp
 
 lemma mem_t (x : MPS) : x ∈ t ↔
     constantCoeff _ _ x ∈ maximalIdeal Λ ∧ ∀ i, coeff _ (single i 1) x ∈ maximalIdeal Λ := by
@@ -124,7 +170,7 @@ noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze
         Pi.zero_apply, zero_add, snd_one]
       next i =>
       rw [coeff_single_out _ 1]
-      · have : ¬ (single i 1 = 0) := by aesop
+      · have : ¬ (single i 1 = 0) := by simp_all only [single_eq_zero, one_ne_zero, not_false_eq_true]
         simp_all only [coeff_one, ite_false, map_zero]
       · simp
   map_mul' := by
@@ -157,7 +203,7 @@ noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze
         Pi.zero_apply, zero_add, snd_zero]
       next i =>
       rw [coeff_single_out _ 0]
-      · have : ¬ (single i 1 = 0) := by aesop
+      · have : ¬ (single i 1 = 0) := by simp_all only [single_eq_zero, one_ne_zero, not_false_eq_true]
         simp_all only [map_zero]
       · simp
   map_add' := by
@@ -194,20 +240,25 @@ noncomputable def R2_algEquiv : (MPS ⧸ denom_ideal Λ MPS) ≃ₐ[Λ] tsze whe
   left_inv := by
     intro x
     induction' x using Submodule.Quotient.induction_on with x
-    simp
+    simp only [R2_algEquiv_bwd, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
+      AlgHom.toRingHom_toMonoidHom, Ideal.Quotient.mk_eq_mk, OneHom.toFun_eq_coe,
+      MonoidHom.toOneHom_coe, MonoidHom.coe_coe, R2_algEquiv_fwd_apply, fst_add, fst_inl, fst_inr,
+      add_zero, snd_add, snd_inl, snd_inr, Pi.add_apply, Pi.zero_apply, zero_add, map_add, map_sum]
     rw [← map_sum, ← map_add]
     rw [Ideal.Quotient.eq]
     rw [mem_t]
     constructor
-    · simp [-mem_maximalIdeal]
+    · simp only [map_sub, map_add, constantCoeff_C, map_sum, constantCoeff_smul, constantCoeff_X,
+      smul_eq_mul, mul_zero, Finset.sum_const_zero, add_zero]
       rw [← Ideal.Quotient.eq]
       rw [coeff_0_out _ x]
       · simp [residue_def]
       · simp
     · intro i
-      simp [-mem_maximalIdeal]
+      simp only [map_sub, map_add, map_sum, map_smul, smul_eq_mul]
       rw [← Ideal.Quotient.eq]
-      simp [coeff_C, coeff_X]
+      simp only [coeff_C, single_eq_zero, one_ne_zero, ↓reduceIte, coeff_X, mul_ite, mul_one,
+        mul_zero, zero_add, map_sum]
       next i =>
         rw [Finset.sum_eq_single i]
         · rw [coeff_single_out _ x]
@@ -233,7 +284,8 @@ noncomputable def R2_algEquiv : (MPS ⧸ denom_ideal Λ MPS) ≃ₐ[Λ] tsze whe
       case h2.h.y =>
         exact (C (Fin r) Λ) (Quotient.out x.fst) +
         ∑ x_1, (Quotient.out (x.snd x_1) • X x_1)
-      · simp [residue_def, coeff_C, coeff_X]
+      · simp only [map_add, coeff_C, single_eq_zero, one_ne_zero, ↓reduceIte, map_sum, map_smul,
+        coeff_X, smul_eq_mul, mul_ite, mul_one, mul_zero, zero_add, residue_def]
         next i =>
         rw [Finset.sum_eq_single i]
         · simp

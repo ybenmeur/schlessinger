@@ -143,6 +143,19 @@ noncomputable def prodiso (X Y : ArtinResAlg Λ) :
     prod X Y ≅ pullbackproduct X Y :=
   limit.isoLimitCone ⟨_, islimitproduct X Y⟩
 
+@[simp]
+lemma prodiso_hom_fst (X Y : ArtinResAlg Λ) : (prodiso X Y).hom ≫ fstinC _ _ = prod.fst := rfl
+@[simp]
+lemma prodiso_hom_snd (X Y : ArtinResAlg Λ) : (prodiso X Y).hom ≫ sndinC _ _ = prod.snd := rfl
+@[simp]
+lemma prodiso_inv_fst (X Y : ArtinResAlg Λ) : (prodiso X Y).inv ≫ prod.fst = fstinC _ _ := by
+  rw [Iso.inv_comp_eq]
+  rfl
+@[simp]
+lemma prodiso_inv_snd (X Y : ArtinResAlg Λ) : (prodiso X Y).inv ≫ prod.snd = sndinC _ _ := by
+  rw [Iso.inv_comp_eq]
+  rfl
+
 variable {Λ} in
 lemma product_toResidueField (X Y : ArtinResAlg Λ) :
     fstinC (toResidueField X) (toResidueField Y) ≫ toResidueField X =
@@ -190,7 +203,13 @@ noncomputable def tsze_C : ArtinResAlg Λ := .of Λ (tsze k M)
 noncomputable
 def tsze_C_fst : tsze_C Λ M ⟶ residueField := ofHom (fstHom _ _ _)
 
-lemma tsze_C_fst_hom : tsze_C_fst Λ M = toResidueField _:= Subsingleton.elim _ _
+lemma tsze_C_fst_hom : tsze_C_fst Λ M = toResidueField _ := Subsingleton.elim _ _
+
+@[simps!]
+noncomputable
+def tsze_C_inl : residueField ⟶ tsze_C Λ M := ofHom ((Algebra.ofId _ _).restrictScalars Λ)
+
+lemma tsze_C_inl_hom (x : k) : (tsze_C_inl Λ M).hom x = inl x := rfl
 
 lemma tsze_fst_eq_residue (x : tsze_C Λ M) : x.fst = (toResidueField _).hom x := by
   simpa using congr($(tsze_C_fst_hom Λ M).hom x)
@@ -279,6 +298,29 @@ noncomputable def tsze_prod_limit : IsLimit (tsze_prod_cone Λ M N) := by
     · simpa using congr(snd (($h1).hom x))
     · simpa using congr(snd (($h2).hom x))
 
+noncomputable
+def prodcone_iso : tsze_functor.mapCone (vs.cone M N).cone ≅
+    (Cones.postcompose (pairComp M N tsze_functor).inv).obj (tsze_prod_cone Λ M N) where
+  hom := {
+    hom := by simp only [Functor.mapCone_pt, tsze_functor_obj, Cones.postcompose_obj_pt]; exact 𝟙 _
+    w := by aesop_cat
+  }
+  inv := {
+    hom := by simp only [Functor.mapCone_pt, tsze_functor_obj, Cones.postcompose_obj_pt]; exact 𝟙 _
+    w := by aesop_cat
+  }
+  hom_inv_id := rfl
+  inv_hom_id := rfl
+
+instance : PreservesLimit (pair M N) tsze_functor := by
+  apply preservesLimit_of_preserves_limit_cone (vs.cone M N).isLimit
+  apply IsLimit.ofIsoLimit _ (prodcone_iso _ _ _).symm
+  apply (IsLimit.postcomposeHomEquiv (pairComp _ _ _).symm _).invFun
+  exact tsze_prod_limit Λ M N
+
+instance : PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor (Λ:=Λ)) where
+  preservesLimit := preservesLimit_of_iso_diagram _ (diagramIsoPair _).symm
+
 variable (F : ArtinResAlg Λ ⥤ Type u) [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
 
 noncomputable def iso_terminal : tsze_C Λ (FGModuleCat.of k PUnit.{u + 1}) ≅ residueField := by
@@ -302,18 +344,21 @@ instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor (Λ:=Λ)) 
   preservesLimitsOfShape_pempty_of_preservesTerminal tsze_functor
 
 instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) F :=
-  CategoryTheory.Limits.preservesLimitsOfShape_pempty_of_preservesTerminal _
+  preservesLimitsOfShape_pempty_of_preservesTerminal _
 
 instance : PreservesLimitsOfShape (Discrete PEmpty.{1}) (tsze_functor ⋙ F) :=
   comp_preservesLimitsOfShape _ _
 
 variable [PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F)]
 
-instance : PreservesFiniteProducts (tsze_functor ⋙ F) :=
-  CategoryTheory.Limits.PreservesFiniteProducts.of_preserves_binary_and_terminal _
+instance : PreservesFiniteProducts (tsze_functor (Λ:=Λ)) :=
+  .of_preserves_binary_and_terminal _
 
-noncomputable instance : AddCommMonoid (F.obj (tsze_C Λ M)) :=
-  inferInstanceAs (AddCommMonoid ((tsze_functor ⋙ F).obj M))
+instance : PreservesFiniteProducts (tsze_functor ⋙ F) :=
+  .of_preserves_binary_and_terminal _
+
+noncomputable instance : AddCommGroup (F.obj (tsze_C Λ M)) :=
+  inferInstanceAs (AddCommGroup ((tsze_functor ⋙ F).obj M))
 noncomputable instance : Module k (F.obj (tsze_C Λ M)) :=
   inferInstanceAs (Module k ((tsze_functor ⋙ F).obj M))
 

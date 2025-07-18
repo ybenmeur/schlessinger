@@ -352,7 +352,9 @@ instance : Module R (L.obj M) where
     simpa [iso_map] using congrFun this x
   zero_smul _ := by simp
 
-variable (L' : FGModuleCat R ⥤ Type u) [PreservesFiniteProducts L'] (η : L ⟶ L')
+noncomputable instance : AddCommGroup (L.obj M) := Module.addCommMonoidToAddCommGroup R
+
+variable {L} {L' : FGModuleCat R ⥤ Type u} [PreservesFiniteProducts L'] (η : L ⟶ L')
 
 def linmap_of_nattrans (M : FGModuleCat R) : L.obj M →ₗ[R] L'.obj M where
   toFun := η.app M
@@ -368,6 +370,8 @@ def linmap_of_nattrans (M : FGModuleCat R) : L.obj M →ₗ[R] L'.obj M where
     · simpa using congrFun (η.naturality (snd M M)).symm ((iso L M M).inv (x, y))
   map_smul' _ _ := by
     simpa [-NatTrans.naturality] using congrFun (η.naturality (smul_hom _ _)) _
+
+lemma nattrans_eq_linmap (M : FGModuleCat R) : η.app M = linmap_of_nattrans η M := rfl
 
 -- maybe also (M ⟶ N) →ₗ[R] (L.obj M ⟶ L.obj N)
 

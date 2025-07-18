@@ -1,6 +1,7 @@
 import Schlessinger.Theorem.Defs
 import Schlessinger.Theorem.Lemmas
 import Schlessinger.Lemmas.IsEssential
+import Schlessinger.Lemmas.Remark215
 import Schlessinger.RelativeCotangentSpace.MvPowerSeries
 import Mathlib.RingTheory.MvPowerSeries.Evaluation
 import Mathlib.Topology.UniformSpace.DiscreteUniformity
@@ -42,8 +43,221 @@ instance : QuotInC J2 where
       simp
   maxideal_le' := ⟨2, by simp⟩
 
-lemma exists_xi2 [H2 F] [H3 F] (hr : Module.rank (ResidueField Λ) (tangentSpace F) = r) :
-    ∃ x : F.obj (quot_C Λ J2), IsIso ((coyonedaEquiv.symm x).app dualNumber_C) := sorry
+instance : HasFiniteProducts (ArtinResAlg Λ) :=
+  hasFiniteProducts_of_has_binary_and_terminal
+
+-- def J2_iso : quot_C Λ J2 ≅ ∏ᶜ (fun (_ : Fin r) ↦ dualNumber_C) := sorry
+def J2_iso : quot_C Λ J2 ≅ fintsze r := by
+  apply ArtinResAlg.ofEquiv
+  simp [finmodule]
+  apply R2_algEquiv
+
+-- instance (X : ArtinResAlg Λ) : PreservesFiniteProducts (coyoneda.obj (Opposite.op X)) := inferInstance
+def exists_aux_iso [H2 F] : F.obj (fintsze r) ≅ Fin r → F.obj dualNumber_C := by
+  calc
+  -- _ ≅ F.obj (fintsze r) := by
+  --   apply F.mapIso
+  --   exact J2_iso r
+  _ ≅ F.obj (tsze_functor.obj (∏ᶜ (fun (_ : Fin r) ↦ .of k k))) := by
+    apply F.mapIso
+    apply tsze_functor.mapIso
+    symm
+    apply vs.piIsoPi
+  _ ≅ ∏ᶜ (fun (_ : Fin r) ↦ F.obj dualNumber_C) :=
+    asIso (piComparison (tsze_functor ⋙ F) _)
+  _ ≅ _ :=
+    Types.productIso fun x ↦ F.obj dualNumber_C
+
+-- instance (X : ArtinResAlg Λ) (M : FGModuleCat k) : AddCommGroup (X ⟶ tsze_C Λ M) :=
+--   inferInstanceAs (AddCommGroup ((coyoneda.obj (Opposite.op X)).obj (tsze_C Λ M)))
+-- instance (X : ArtinResAlg Λ) (M : FGModuleCat k) : Module k (X ⟶ tsze_C Λ M) :=
+--   inferInstanceAs (Module k ((coyoneda.obj (Opposite.op X)).obj (tsze_C Λ M)))
+
+def linearequiv_map : ((Fin r → k) →ₗ[k] k) →ₗ[k] (coyoneda.obj (Opposite.op (fintsze (Λ:=Λ) r))).obj dualNumber_C where
+  toFun f := tsze_functor.map (FGModuleCat.ofHom f)
+  map_add' f g := by
+    simp only [coyoneda_obj_obj]
+    refine ArtinResAlg.hom_ext (AlgHom.ext fun x ↦ ?_)
+    apply TrivSqZeroExt.ext
+    · simp only [tsze_fst_eq_residue]
+      erw [← ArtinResAlg.comp_apply]
+      erw [← ArtinResAlg.comp_apply]
+      simp only [ArtinResAlg.to_residueField_apply]
+    · simp only [tsze_functor_obj, tsze_functor_map, ModuleCat.hom_ofHom, tsze_C_map_apply,
+      FGModuleCat.of_carrier]
+      erw [vs.add_def]; simp [tsze_C, tsze_C_map] ; sorry
+  map_smul' r f := by
+    simp only [coyoneda_obj_obj, tsze_functor_map, tsze_C_map, FGModuleCat.of_carrier,
+      ModuleCat.hom_ofHom, RingHom.id_apply]
+    erw [vs.smul_def]
+    ext
+    · simp only [AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply,
+      TrivSqZeroExt.inlAlgHom_apply, TrivSqZeroExt.map_inl, TrivSqZeroExt.fst_inl,
+      FGModuleCat.of_carrier, Functor.comp_map, tsze_functor_obj, tsze_C, tsze_functor_map,
+      tsze_C_map, coyoneda_obj_map, ArtinResAlg.hom_comp]
+    · simp only [AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply,
+      TrivSqZeroExt.inlAlgHom_apply, TrivSqZeroExt.map_inl, TrivSqZeroExt.snd_inl,
+      FGModuleCat.of_carrier, Functor.comp_map, tsze_functor_obj, tsze_C, tsze_functor_map,
+      tsze_C_map, coyoneda_obj_map, ArtinResAlg.hom_comp]
+    · simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
+      TrivSqZeroExt.inrHom_apply, AlgHom.toLinearMap_apply, AlgHom.coe_restrictScalars',
+      TrivSqZeroExt.map_inr, LinearMap.smul_apply, smul_eq_mul, DualNumber.inr_eq_smul_eps,
+      TrivSqZeroExt.fst_smul, DualNumber.fst_eps, mul_zero, FGModuleCat.of_carrier,
+      Functor.comp_map, tsze_functor_obj, tsze_C, tsze_functor_map, tsze_C_map, coyoneda_obj_map,
+      ArtinResAlg.hom_comp, AlgHom.comp_toLinearMap, map_smul, TrivSqZeroExt.fst_map]
+    · simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
+      TrivSqZeroExt.inrHom_apply, AlgHom.toLinearMap_apply, AlgHom.coe_restrictScalars',
+      TrivSqZeroExt.map_inr, LinearMap.smul_apply, smul_eq_mul, DualNumber.inr_eq_smul_eps,
+      TrivSqZeroExt.snd_smul, DualNumber.snd_eps, mul_one, FGModuleCat.of_carrier, vs.smul_hom,
+      Functor.comp_map, tsze_functor_obj, tsze_C, tsze_functor_map, tsze_C_map, ModuleCat.hom_ofHom,
+      coyoneda_obj_map, ArtinResAlg.hom_comp, AlgHom.comp_toLinearMap, map_smul,
+      TrivSqZeroExt.snd_map, DistribMulAction.toLinearMap_apply]
+      apply mul_comm
+
+omit [IsNoetherianRing Λ] in
+open TrivSqZeroExt in
+lemma lem1' (M N) (f : tsze_C Λ M ⟶ tsze_C Λ N) (x : tsze_C Λ M) : x.fst = (f.hom x).fst := by
+  rw [tsze_fst_eq_residue]
+  rw [tsze_fst_eq_residue]
+  rw [← ArtinResAlg.comp_apply]
+  simp only [ArtinResAlg.to_residueField_apply]
+
+omit [IsNoetherianRing Λ] in
+open TrivSqZeroExt in
+lemma lem1 (M N) (f : tsze_C Λ M ⟶ tsze_C Λ N) (x : k) : x = (f.hom (inl x)).fst := by
+  rw [← lem1']
+  rfl
+
+omit [IsNoetherianRing Λ] in
+open TrivSqZeroExt in
+lemma lem2 (M N) (f : tsze_C Λ M ⟶ tsze_C Λ N) (x : k) : 0 = (f.hom (inl x)).snd := by
+  rw [← algebraMap_eq_inl, Algebra.algebraMap_eq_smul_one]
+  refine Submodule.Quotient.induction_on _ x fun r ↦ ?_
+  rw [Ideal.Quotient.mk_eq_mk, ← residue_def, ← ResidueField.algebraMap_eq]
+  rw [algebraMap_smul, map_smul, map_one]
+  simp [tsze_C]
+
+omit [IsNoetherianRing Λ] in
+open TrivSqZeroExt in
+lemma lem3 (M N) (f : tsze_C Λ M ⟶ tsze_C Λ N) (x : M) : 0 = (f.hom (inr x)).fst := by
+  rw [← lem1']
+  rfl
+
+-- open Commutative.RightModule in
+-- open TrivSqZeroExt in
+-- lemma tszehom_smul_k {M N : FGModuleCat Λ} (f : tsze k M →ₐ[Λ] tsze k N) (r : k) (x y : tsze k M) :
+--     f.hom (r • x) = r • ((f.hom x) : tsze k N) := by sorry
+
+-- open TrivSqZeroExt in
+-- lemma tszehom_eq_of_snd {M N} (f : tsze_C Λ M ⟶ tsze_C Λ N) (x y : tsze_C Λ M) (hxy : x.2 = y.2) :
+--     f.hom x = f.hom y := by
+--   apply eq_of_sub_eq_zero
+--   rw [← map_sub]
+
+open TrivSqZeroExt in
+@[simps]
+def tszehomlinmap {M N} (f : tsze_C Λ M ⟶ tsze_C Λ N) : M →ₗ[k] N where
+  toFun x := sndHom _ _ (f.hom (inrHom _ _ x))
+  map_add' x y := by simp only [map_add]
+  map_smul' r x := by
+    refine Submodule.Quotient.induction_on _ r fun r ↦ ?_
+    rw [Ideal.Quotient.mk_eq_mk, ← residue_def, ← ResidueField.algebraMap_eq]
+    simp [-ResidueField.algebraMap_eq]
+
+open TrivSqZeroExt in
+def linearequiv :
+    ((Fin r → k) →ₗ[k] k) ≃ₗ[k] (coyoneda.obj (Opposite.op (fintsze (Λ:=Λ) r))).obj dualNumber_C where
+  __ := linearequiv_map r
+  invFun f := tszehomlinmap f
+  left_inv := by
+    intro x
+    ext
+    simp [linearequiv_map, tsze_C_map, tsze_C, tszehomlinmap]
+    rfl
+  right_inv := by
+    simp only [coyoneda_obj_obj, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
+    intro f
+    simp [tsze_C, fintsze, linearequiv_map, tsze_C_map]
+    ext x
+    · simp
+      apply lem1
+    · simp only [AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply,
+      inlAlgHom_apply, map_inl, snd_inl]
+      apply lem2 _ _ f x
+    · simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
+      inrHom_apply, AlgHom.toLinearMap_apply, AlgHom.coe_restrictScalars', map_inr,
+      DualNumber.inr_eq_smul_eps, fst_smul, DualNumber.fst_eps, smul_eq_mul, mul_zero]
+      apply lem3
+    · simp
+      rfl
+
+def finmodulebasis : Basis (Fin r) k ((Fin r → k) →ₗ[k] k) :=
+  Basis.dualBasis (Pi.basisFun k (Fin r))
+
+-- maybe `fintsze r` instead of `quot_C Λ J2`
+def basis_aux [H2 F] :
+    Basis (Fin r) k ((coyoneda.obj (Opposite.op (fintsze (Λ:=Λ) r))).obj dualNumber_C) :=
+  (finmodulebasis r).map (linearequiv r)
+
+omit [PreservesLimit (Functor.empty (ArtinResAlg Λ)) F] [H1 F] [IsNoetherianRing Λ] in
+-- @[simp]
+lemma basis_aux_apply [H2 F] (x : Fin r) :
+    (basis_aux F r) x = tsze_functor.map (FGModuleCat.ofHom (LinearMap.proj x)) := by
+  simp [basis_aux, finmodulebasis]
+  rfl
+
+-- some missing API for piComparison that exists for prodComparison
+-- @[simp]
+lemma inv_piComparison_map_fst {β C D : Type*} [Category C] [Category D] (G : C ⥤ D) (f : β → C)
+    [HasProduct f] [HasProduct fun b ↦ G.obj (f b)] (b : β) [IsIso (piComparison G f)] :
+    inv (piComparison G f) ≫ G.map (Pi.π f b) = (Pi.π (fun b ↦ G.obj (f b)) b) := by
+  rw [IsIso.inv_comp_eq]
+  exact (piComparison_comp_π G f b).symm
+
+omit [H1 F] [IsNoetherianRing Λ] in
+-- @[simp]
+lemma basis_aux_prop [H2 F] (f : Fin r → F.obj dualNumber_C) (x : Fin r) :
+    F.map ((basis_aux F r) x) ((exists_aux_iso F r).inv f) = f x := by
+  rw [basis_aux_apply]
+  simp only [exists_aux_iso, tsze_functor_obj, Functor.mapIso_symm, Iso.trans_def, Iso.trans_assoc,
+    Iso.trans_inv, asIso_inv, Iso.symm_inv, Functor.mapIso_hom, types_comp_apply]
+  simp only [← FunctorToTypes.map_comp_apply, vs.piIsoPi_hom_ker_subtype, ← Functor.comp_map]
+  rw [← types_comp_apply _ ((tsze_functor ⋙ F).map _), inv_piComparison_map_fst]
+  simp
+
+def equiv_aux [H2 F] (b : Basis (Fin r) k (F.obj dualNumber_C)) :=
+  (basis_aux F r).equiv b (Equiv.refl _)
+
+omit [H1 F] [IsNoetherianRing Λ] in
+lemma equiv_aux_eq [H2 F] (b : Basis (Fin r) k (F.obj dualNumber_C)) :
+    (equiv_aux F r b).toLinearMap = ((coyonedaEquiv.symm ((exists_aux_iso F r).inv ⇑b)).app dualNumber_C) := by
+  let η := tsze_functor.whiskerLeft (coyonedaEquiv.symm ((exists_aux_iso F r).inv ⇑b))
+  have := vs.nattrans_eq_linmap η (.of k k)
+  simp [η] at this
+  rw [this]
+  apply congrArg _
+  refine (basis_aux F r).ext fun x ↦ ?_
+  erw [← vs.nattrans_eq_linmap]
+  simp [equiv_aux]
+  symm
+  apply basis_aux_prop
+
+omit [H1 F] [IsNoetherianRing Λ] in
+lemma exists_xi2' [H2 F] (b : Basis (Fin r) k (F.obj dualNumber_C)) :
+    ∃ x : F.obj (fintsze r), IsIso ((coyonedaEquiv.symm x).app dualNumber_C) := by
+  use (exists_aux_iso F r).inv b
+  rw [isIso_iff_bijective]
+  rw [← equiv_aux_eq]
+  apply LinearEquiv.bijective
+
+omit [H1 F] in
+lemma exists_xi2 [H2 F] (b : Basis (Fin r) k (F.obj dualNumber_C)) :
+    ∃ x : F.obj (quot_C Λ J2), IsIso ((coyonedaEquiv.symm x).app dualNumber_C) := by
+  obtain ⟨x, hx⟩ := exists_xi2' F r b
+  use (F.map (J2_iso r).inv) x
+  apply IsIso.of_isIso_fac_left (f:=((coyoneda.mapIso (J2_iso r).op).app dualNumber_C).hom) (hh:=hx)
+  ext
+  simp
 
 variable {r} (hr : ∃ x : F.obj (quot_C Λ (denom_ideal Λ (MvPowerSeries (Fin r) Λ))),
   IsIso ((coyonedaEquiv.symm x).app dualNumber_C))
@@ -304,6 +518,7 @@ instance : IsComplete (S ⧸ (ideal F hr)) := sorry
 
 abbrev R : ProArtinResAlg Λ := .of Λ (S ⧸ (ideal F hr))
 
+
 variable [IsComplete Λ]
 
 def procouple : Procouple F where
@@ -328,6 +543,7 @@ lemma procouple_fst : (procouple F hr).fst = R F hr := rfl
 end defs
 
 local notation3 "ξ" => (procouple F hr).snd
+local notation3 "ν" => nattrans_of F ξ
 
 variable [IsComplete Λ]
 
@@ -339,11 +555,23 @@ variable {F} {A' A : ArtinResAlg Λ} (p : A' ⟶ A) (surj : Surjective p.hom) [s
   (u : R F hr ⟶ inclusionFunctor.obj A) {η : F.obj A'}
   (comm : (nattrans_of F (procouple F hr).snd).app A u = F.map p η)
 
+-- TODO: generalize
+omit small in
+lemma suff1_aux (u' : R F hr ⟶ inclusionFunctor.obj A') (h : u' ≫ inclusionFunctor.map p = u) :
+    F.map p (NatTrans.app ν _ u') = NatTrans.app ν _ u := by
+  subst h
+  have := congrFun ((nattrans_of F ξ).naturality p).symm u'
+  simpa [-NatTrans.naturality, hR] using this
+
 -- this is the part that uses the two actions of `F(k[ker p])`
-lemma suff1 (h : ∃ (u' : R F hr ⟶ inclusionFunctor.obj A'), u' ≫ inclusionFunctor.map p = u) :
+include comm in
+lemma suff1 [H2 F] (h : ∃ (u' : R F hr ⟶ inclusionFunctor.obj A'), u' ≫ inclusionFunctor.map p = u) :
     ∃ z, (hR (procouple F hr).fst).map p z = u ∧ (nattrans_of F ξ).app A' z = η := by
-  sorry
--- #check Ideal.quotientEquivAlg
+  obtain ⟨u', hu'⟩ := h
+  have := suff1_aux _ _ _ u' hu'
+  obtain ⟨z, h1, h2⟩ := rk215.exist_of_surj p ν (surjective_of_epi _) u' η (by simp_all)
+  use z
+  simp_all [hR]
 
 def u_S : S →ₐ[Λ] A := u.hom.comp (Ideal.Quotient.mkₐ Λ _)
 
@@ -377,10 +605,6 @@ def u_fac : quotients F hr q ⟶ A := by
   apply this at hx
   simp_all only [RingHom.mem_ker]
 
-include comm in
-lemma comm' : F.map (u_fac hr u) (pairs F hr (exist_factor hr u).choose).2 = F.map p η := by
-  rw [← comm]
-  sorry
 
 instance {R : Type*} [CommRing R] [IsLocalRing R] {I J : Ideal R} [Nontrivial (R ⧸ I)]
     [Nontrivial (R ⧸ J)] (h : I ≤ J) : IsLocalHom (Ideal.Quotient.factor h) where
@@ -402,6 +626,24 @@ omit [IsComplete Λ] in
 lemma map_R_ideals_mk (n : ℕ) (x : S) :
     (map_R_ideals hr n).hom ((Ideal.Quotient.mk (ideal F hr)) x) = Ideal.Quotient.mk _ x := by
   simp [map_R_ideals]
+
+lemma u_fac_eq : map_R_ideals hr q ≫ inclusionFunctor.map (u_fac hr u) = u := by
+  ext x
+  refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+  simp [map_R_ideals, u_fac, u_S]
+
+include comm in
+lemma comm' : F.map (u_fac hr u) (pairs F hr q).2 = F.map p η := by
+  rw [← comm]
+  conv_rhs => rw [← u_fac_eq _ u]
+  have := congrFun ((nattrans_of F ξ).naturality (u_fac hr u)).symm (map_R_ideals hr q)
+  simp [-NatTrans.naturality, hR] at this
+  convert this
+  generalize q = n
+  simp [nattrans_of]
+  rw [← (completion_iso F (quotients F hr n)).symm.toEquiv.apply_eq_iff_eq]
+  simp
+  sorry
 
 omit small in
 lemma suff2 (h : ∃ v, v ≫ p = transmap F hr (Nat.le_succ q) ≫ u_fac hr u) :
@@ -517,7 +759,8 @@ lemma w_def' : (fstinC _ _).hom.comp (w hr p surj u) = Ideal.Quotient.mkₐ _ _ 
     simp only [Ideal.Quotient.mkₐ_eq_mk, map_zero, nhds_discrete, Filter.pure_zero,
       Filter.tendsto_zero, Ideal.Quotient.eq_zero_iff_mem]
     apply Filter.Eventually.mono _ (maxideal_le _ _ _)
-    sorry
+    apply eventually_in_maxideal_pow
+    simp
   · apply continuous_bot
 
 end topo
@@ -648,19 +891,19 @@ lemma suff4 : ∃ v, v ≫ (fstinC (u_fac hr u) p) = transmap F hr (Nat.le_succ 
 
 end smooth
 
-lemma prop1 : IsSmooth (nattrans_of F (procouple F hr).snd) := by
+lemma prop1 [H2 F] : IsSmooth (nattrans_of F (procouple F hr).snd) := by
   rw [isSmooth_iff]
   intro A' A p surj small
   rw [smooth_def_map_surj_iff]
   intro u η comm
   simp [hR] at u
-  apply suff1
+  apply suff1 _ _ _ comm
   apply suff2
   apply suff3
   apply suff4 hr _ surj u (comm' hr p u comm)
 
 theorem ishull [H2 F] [H3 F] : IsHull F (procouple F
-    (exists_xi2 F (Module.finrank (ResidueField Λ) (tangentSpace F)) (by simp_all))) :=
+    (exists_xi2 F (Module.finrank k (tangentSpace F)) (Module.finBasis _ _))) :=
   ⟨prop1 F _, prop2 F _⟩
 
 end proof1

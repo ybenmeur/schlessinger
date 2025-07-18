@@ -2,6 +2,7 @@ import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
 import Schlessinger.Categories.Products
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+import Schlessinger.Theorem.H2
 
 set_option linter.style.header false
 -- set_option profiler true
@@ -43,9 +44,7 @@ noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) :
   naturality := by
     intro X Y f
     ext u
-    simp only [types_comp_apply, coyoneda_obj_map, hR, Functor.comp_map, Functor.map_comp]
-    have := (natiso_completion F).inv.naturality f
-    simpa using congrFun this (F.completion.map u x)
+    simp [hR]
 
 -- TODO : lemma that looks like ∃ n (f : (shape R ≫ F).obj n ⟶ F.obj A),
 --    (nattrans_of x).app A u = (limit.π _ n) ≫ f
@@ -64,13 +63,6 @@ by `r` is an isomorphism -/
 abbrev Prorepresents (x : Procouple F) := IsIso (nattrans_of F x.2)
 
 variable [IsLocalRing Λ] --[IsNoetherianRing Λ]
-
-noncomputable abbrev dualNumber_C : ArtinResAlg Λ := tsze_C Λ (.of _ k)
-
-/-- the *tangent space* of a functor `F` is `F(k[ε])` where `k[ε]` is the ring of dual numbers over
-the residue field `k` of `Λ` (i.e. `ε² = 0`).
-If `F = h_R`, then it is `Hom(R, k[ε])`, which is the usual tangent space of `R`. -/
-abbrev tangentSpace := F.obj dualNumber_C
 
 /-! a procouple is a *hull* of `F` if it induces a smooth natural transformation,
 which is an isomorphism of the tangent spaces. -/
@@ -93,18 +85,9 @@ class H1 : Prop where
   cond : ∀ {A A' A'' : ArtinResAlg Λ} (f : A' ⟶ A) (g : A'' ⟶ A),
     IsSmallExtension g → Surjective (pullbackComparison F f g)
 
-def residuefield_in_C : ArtinResAlg Λ := .of Λ (ResidueField Λ)
+-- noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
 
-class H2 : Prop where
-  cond : ∀ (A' : ArtinResAlg Λ), PreservesLimit (pair A' (dualNumber_C)) F
-
-
--- first show that we have preserveslimit (pair A' (tsze_C Λ (.of _ (Fin r → k))))
-instance [H2 F] : PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F) := sorry
-
-noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
-
-noncomputable instance [H2 F] : Module (ResidueField Λ) (tangentSpace F) := inferInstance
+-- noncomputable instance [H2 F] : Module (ResidueField Λ) (tangentSpace F) := inferInstance
 
 abbrev H3 [H2 F] := Module.Finite (ResidueField Λ) (tangentSpace F)
 
@@ -221,3 +204,53 @@ lemma pullbackComparison_spec_surj_of_surj [H1 F] (surj : Surjective g.hom) :
   apply pullbackComparison_surj_of_surj _ _ surj
 
 end spec
+
+variable (R : ProArtinResAlg Λ)
+
+-- TODO; move this
+lemma preservesterminal_iff : PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F ↔
+    Nonempty (Unique (F.obj ArtinResAlg.residueField)) := by
+  have := (Types.isTerminalEquivUnique (F.obj ArtinResAlg.residueField))
+  rw [Equiv.nonempty_congr this.symm]
+  constructor
+  · intro h
+    apply Nonempty.intro
+    apply CategoryTheory.Limits.IsTerminal.isTerminalObj
+    exact ArtinResAlg.isTerminalResidueField
+  · rintro ⟨h⟩
+    apply preservesLimit_of_preserves_limit_cone ArtinResAlg.isTerminalResidueField
+    apply (isLimitMapConeEmptyConeEquiv _ _).symm h
+
+instance [Unique (F.obj ArtinResAlg.residueField)] :
+    PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F := by
+  rw [preservesterminal_iff]
+  apply nonempty_unique
+
+instance : PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) (hR R) := by
+  -- TODO: move this
+  have : inclusionFunctor.obj ArtinResAlg.residueField = ProArtinResAlg.residueField (Λ := Λ) := rfl
+  simp_all [hR, preservesterminal_iff]
+  apply Nonempty.intro
+  infer_instance
+
+instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    IsIso (pullbackComparison (hR R) f g) := sorry
+
+
+instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    PreservesLimit (cospan f g) (hR R) := PreservesPullback.of_iso_comparison _
+instance : PreservesLimitsOfShape WalkingCospan (hR R) where
+  preservesLimit :=  preservesLimit_of_iso_diagram _ (diagramIsoCospan _).symm
+
+instance : PreservesLimitsOfShape (Discrete WalkingPair) (hR R) := by
+  apply preservesBinaryProducts_of_preservesTerminal_and_pullbacks
+
+instance : H1 (hR R) where
+  cond _ _ _ := by apply surjective_of_epi
+instance : H2 (hR R) where
+  cond _ := inferInstance
+instance : H3 (hR R) := by
+  simp [hR, H3, tsze_C, inclusionFunctor]
+  sorry
+instance : H4 (hR R) where
+  cond _ _ := inferInstance

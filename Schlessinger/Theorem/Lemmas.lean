@@ -1,6 +1,7 @@
 import Schlessinger.Mathlib.RingTheory.MvPowerSeries.Noetherian
 import Schlessinger.Categories.Quotient
 import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.RingTheory.MvPowerSeries.PiTopology
 
 open Deformation
 
@@ -8,15 +9,23 @@ section mps
 
 open IsLocalRing MvPowerSeries Finsupp Deformation IsResidueAlgebra
 
-variable (Λ : Type*) [CommRing Λ] [IsLocalRing Λ] [IsComplete Λ] (r : ℕ)
+variable (Λ : Type*) [CommRing Λ] [IsLocalRing Λ] (r : ℕ)
 
 local notation "MPS" => MvPowerSeries (Fin r) Λ
 
 theorem mem_maximalideal_pow (k : ℕ) (x : MPS) :
     x ∈ maximalIdeal MPS ^ k ↔
-    ∀ (n : Fin r →₀ ℕ), coeff _ n x ∈ maximalIdeal Λ ^ (k - degree n) := sorry
+    ∀ (n : Fin r →₀ ℕ), coeff _ n x ∈ maximalIdeal Λ ^ (k - degree n) := by
+  sorry
 
-instance : IsComplete MPS where
+open MvPowerSeries.WithPiTopology in
+lemma eventually_in_maxideal_pow [TopologicalSpace Λ] (h : ∀ k : ℕ, IsOpen (maximalIdeal Λ ^ k).carrier) (N : ℕ):
+    ∀ᶠ x in nhds 0, x ∈ maximalIdeal MPS ^ N := by
+  simp_rw [mem_maximalideal_pow, Filter.eventually_iff]
+  apply Filter.eventually_mem_set.mpr
+  sorry
+
+instance [IsComplete Λ] : IsComplete MPS where
   prec' := by
     intro f hf
     let g (v : Fin r →₀ ℕ) (n : ℕ) := coeff _ v (f (n + degree v))

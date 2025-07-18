@@ -89,28 +89,43 @@ instance {R : Type*} [CommRing R] [IsLocalRing R] (n) : QuotInC (maximalIdeal R 
 instance (n) : QuotInC (prolimit.denom X (n + 1)) :=
   QuotInC.of_nontrivial _ (by use (n + 1); simp [prolimit.denom])
 
-variable (Λ) in
-/-- note: since we are in a category of local rings, `quotient_in_C Λ X n`
-is defined to be `$X ⧸ (𝔪 X) ^ (n + 1)` -/
-abbrev quotient_in_C (n : ℕ) : ArtinResAlg Λ := .of Λ (X ⧸ (prolimit.denom X (n + 1)))
+-- variable (Λ) in
+-- /-- note: since we are in a category of local rings, `quotient_in_C Λ X n`
+-- is defined to be `$X ⧸ (𝔪 X) ^ (n + 1)` -/
+-- abbrev quotient_in_C (n : ℕ) : ArtinResAlg Λ := .of Λ (X ⧸ (prolimit.denom X (n + 1)))
 
 variable (Λ) {X} in
 /-- `X ⧸ J` as an `ArtinResAlg` -/
 abbrev quot_C (J : Ideal X) [QuotInC J] : ArtinResAlg Λ := .of Λ (X ⧸ J)
 
+variable (Λ) in
+/-- note: since we are in a category of local rings, `quotient_in_C Λ X n`
+is defined to be `$X ⧸ (𝔪 X) ^ (n + 1)` -/
+abbrev quotient_in_C (n : ℕ) : ArtinResAlg Λ := quot_C Λ (maximalIdeal X ^ (n + 1))
+
+-- @[simp]
+-- noncomputable def transitionmap {n m} (hmn : m ≤ n) :
+--     X ⧸ (prolimit.denom X n) →ₐ[X] X ⧸ (prolimit.denom X m) :=
+--   AdicCompletion.transitionMapₐ (maximalIdeal X) hmn
+
 @[simp]
-noncomputable def transitionmap {n m} (hmn : m ≤ n) :
-    X ⧸ (prolimit.denom X n) →ₐ[X] X ⧸ (prolimit.denom X m) :=
-  AdicCompletion.transitionMapₐ (maximalIdeal X) hmn
+noncomputable def transitionmap {n m : ℕ} (hmn : m ≤ n) :
+    X ⧸ (maximalIdeal X ^ n.succ) →ₐ[X] X ⧸ (maximalIdeal X ^ m.succ) :=
+  Ideal.Quotient.factorₐ X (by sorry) -- hmn
 
 variable {X} in
 @[simp]
 noncomputable def transitionmap' {I J : Ideal X} (h : I ≤ J) :
     X ⧸ I →ₐ[X] X ⧸ J := Ideal.Quotient.factorₐ X h
 
+-- variable (Λ) in
+-- noncomputable def transitionmap_lambda {n m} (hmn : m ≤ n) :
+--     X ⧸ (prolimit.denom X n) →ₐ[Λ] X ⧸ (prolimit.denom X m) :=
+--   (transitionmap X hmn).restrictScalars Λ
+
 variable (Λ) in
-noncomputable def transitionmap_lambda {n m} (hmn : m ≤ n) :
-    X ⧸ (prolimit.denom X n) →ₐ[Λ] X ⧸ (prolimit.denom X m) :=
+noncomputable def transitionmap_lambda {n m : ℕ} (hmn : m ≤ n) :
+    X ⧸ (maximalIdeal X ^ n.succ) →ₐ[Λ] X ⧸ (maximalIdeal X ^ m.succ) :=
   (transitionmap X hmn).restrictScalars Λ
 
 variable (Λ) {X} in
@@ -135,7 +150,7 @@ variable (Λ) in
 @[simps!]
 noncomputable def transitionmap_in_C {n m} (hmn : m ≤ n) :
     (quotient_in_C Λ X n) ⟶ (quotient_in_C Λ X m) :=
-  ArtinResAlg.ofHom (transitionmap_lambda Λ X (Nat.succ_le_succ hmn))
+  ArtinResAlg.ofHom (transitionmap_lambda Λ X hmn)
 
 variable (Λ) {X} in
 @[simps!]
@@ -174,7 +189,7 @@ variable {X Y}
 
 def prolimit_map_in_C (f : X →ₐ[Λ] Y) [IsLocalHom f] (n) :
     quotient_in_C Λ X n ⟶ quotient_in_C Λ Y n :=
-  ArtinResAlg.ofHom (Ideal.quotientMapₐ _ f (prolimit.comap_maximalIdeal_pow' _ _))
+  ArtinResAlg.ofHom (Ideal.quotientMapₐ _ f sorry)
 
 lemma prolimit_map_in_C_commute (f : X →ₐ[Λ] Y) [IsLocalHom f] {n m} (hmn : m ≤ n) :
     prolimit_map_in_C f n ≫ transitionmap_in_C _ _ hmn =

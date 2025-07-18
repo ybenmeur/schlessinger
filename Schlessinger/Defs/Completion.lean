@@ -14,18 +14,25 @@ variable (F : ArtinResAlg Λ ⥤ Type u)
 
 abbrev inverselimitshape := ℕᵒᵖ
 
-@[simps]
-noncomputable def inversediagram (A : ProArtinResAlg Λ) : Functor inverselimitshape (ArtinResAlg Λ) where
-  obj n := quotient_in_C Λ A n.unop
-  map f := transitionmap_in_C Λ A (le_of_op_hom f)
-  map_id := by
-    intro x
-    ext y
-    simp only [transitionmap_in_C_hom_apply]
-    simp only [prolimit.denom, smul_eq_mul, AdicCompletion.transitionMapₐ, Submodule.mapQ_id,
-      AlgHom.ofLinearMap_id, AlgHom.coe_id, id_eq, ArtinResAlg.hom_id]
-    -- rw [transitionmap_in_C_hom_apply Λ A (le_of_op_hom (𝟙 x)) y]
-  map_comp f g := (transitionmap_in_C_comp (Λ:=Λ) A (le_of_op_hom g) (le_of_op_hom f)).symm
+-- @[simps]
+-- noncomputable def inversediagram (A : ProArtinResAlg Λ) : Functor inverselimitshape (ArtinResAlg Λ) where
+--   obj n := quotient_in_C Λ A n.unop
+--   map f := transitionmap_in_C Λ A (le_of_op_hom f)
+--   map_id := by
+--     intro x
+--     ext y
+--     simp only [transitionmap_in_C_hom_apply]
+--     simp only [prolimit.denom, smul_eq_mul, AdicCompletion.transitionMapₐ, Submodule.mapQ_id,
+--       AlgHom.ofLinearMap_id, AlgHom.coe_id, id_eq, ArtinResAlg.hom_id]
+--     -- rw [transitionmap_in_C_hom_apply Λ A (le_of_op_hom (𝟙 x)) y]
+--   map_comp f g := (transitionmap_in_C_comp (Λ:=Λ) A (le_of_op_hom g) (le_of_op_hom f)).symm
+variable (A : Type*) [CommRing A] [IsLocalRing A] [Algebra Λ A]
+abbrev maxideal (n : ℕ) := maximalIdeal A ^ n.succ
+lemma antitone_maxideal : Antitone (maxideal A) := by
+  intro n m hnm
+  -- simp [maxideal]
+  apply Ideal.pow_le_pow_right
+  omega
 
 @[simps]
 noncomputable def inversediagramJ (A : ProArtinResAlg Λ) (J : ℕ → Ideal A) [∀ n, QuotInC (J n)]
@@ -38,6 +45,10 @@ noncomputable def inversediagramJ (A : ProArtinResAlg Λ) (J : ℕ → Ideal A) 
     refine Submodule.Quotient.induction_on _ x ?_
     simp
   map_comp f g := (transitionmap_C_comp (Λ:=Λ) A (h (le_of_op_hom f)) (h (le_of_op_hom g))).symm
+
+@[simps!]
+noncomputable def inversediagram (A : ProArtinResAlg Λ) : Functor inverselimitshape (ArtinResAlg Λ) :=
+  inversediagramJ A (fun n ↦ maximalIdeal A ^ n.succ) (antitone_maxideal A)
 
 -- noncomputable def shape' (A : ProArtinResAlg Λ) : Functor inverselimitdiag (ArtinResAlg Λ) :=
 --   shapeJ A (fun n ↦ maximalIdeal A ^ (n + 1)) (by intro _ _ _; apply Ideal.pow_le_pow_right; omega)
@@ -71,13 +82,14 @@ noncomputable abbrev CategoryTheory.Functor.completion_map' {A B : ProArtinResAl
 
 -- rk: this define a functor between the functor categories
 /-- extend a functor `F` by taking the projective limit of `(F A/m^n)` -/
-@[simp] -- for some reason `simps` doesnt work very nicely...
+-- @[simp] -- for some reason `simps` doesnt work very nicely...
 noncomputable def CategoryTheory.Functor.completion : ProArtinResAlg Λ ⥤ Type u where
   obj := F.completion_obj'
   map := F.completion_map'
   map_id _ := by apply limit.hom_ext; aesop
   map_comp _ _ := by apply limit.hom_ext; aesop
 
+attribute [local simp] CategoryTheory.Functor.completion
 
 variable (G : ArtinResAlg Λ ⥤ Type u) (η : F ⟶ G)
 
@@ -120,13 +132,13 @@ def canonical_cone (A : ArtinResAlg Λ) : Cone (inversediagram (inclusionFunctor
   pt := A
   π := {
     app n := by
-      apply ArtinResAlg.ofHom (Ideal.Quotient.mkₐ Λ (prolimit.denom A (n.unop + 1)))
+      apply ArtinResAlg.ofHom (Ideal.Quotient.mkₐ Λ (maxideal A (n.unop)))
     naturality := by aesop_cat
   }
 
 def auxequiv (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0) :
     (inversediagram (inclusionFunctor.obj A)).obj (op n) ≃ₐ[Λ] A :=
-  (Ideal.quotientEquivAlgOfEq _ (by simp_all [prolimit.denom])).trans
+  (Ideal.quotientEquivAlgOfEq _ (by simp_all)).trans
     (AlgEquiv.quotientBot _ _)
 
 -- instance islocalhom_auxequiv (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0) :
@@ -134,12 +146,12 @@ def auxequiv (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0) 
 --   map_nonunit := by simp_all
 
 lemma isiso_transition_map (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalIdeal A ^ (n + 1) = 0)
-    (m : ℕ) (hmn : m ≥ n) : IsIso (transitionmap_in_C Λ A hmn) := by
+    (m : ℕ) (hmn : m ≥ n) : IsIso (transitionmap_C Λ (antitone_maxideal A hmn)) := by
   have : maximalIdeal A ^ (m + 1) = 0 := by
     rw [Ideal.zero_eq_bot, eq_bot_iff, ← Ideal.zero_eq_bot, ← hn]
     apply Ideal.pow_le_pow_right (Nat.succ_le_succ hmn)
-  have : prolimit.denom A (n + 1) = prolimit.denom A (m + 1) := by
-    simp_all [prolimit.denom]
+  have : maxideal A n = maxideal A m := by
+    simp_all [maxideal]
   let e := Ideal.quotEquivOfEq this
   exact ArtinResAlg.isIso_of_bijective (transitionmap_in_C Λ A hmn) e.symm.bijective
 
@@ -147,7 +159,7 @@ noncomputable def completion_iso_n (A : ArtinResAlg Λ) (n : ℕ) (hn : maximalI
     F.completion.obj (inclusionFunctor.obj A) ≅ F.obj A := by
   let lc := limitcone_of_iso_apcr _ (inversediagram (inclusionFunctor.obj A) ⋙ F) (op n) (by
     intro m f
-    simp only [Functor.comp_map, inversediagram_map, inclusionFunctor]
+    simp only [Functor.comp_map, inversediagram, inversediagramJ, inclusionFunctor]
     have := isiso_transition_map A n hn m.unop (le_of_op_hom f)
     apply F.map_isIso)
   apply (limit.isoLimitCone lc).trans
@@ -173,7 +185,7 @@ lemma completion_iso_inv_π (A : ArtinResAlg Λ) (n : inverselimitshape) :
     rfl
 
 noncomputable def natiso_completion : F ≅ inclusionFunctor ⋙ F.completion :=
-  NatIso.ofComponents (fun x ↦ (completion_iso F x).symm) <| by
+    NatIso.ofComponents (fun x ↦ (completion_iso F x).symm) <| by
   intro X Y f
   apply limit.hom_ext
   intro n
@@ -184,5 +196,12 @@ noncomputable def natiso_completion : F ≅ inclusionFunctor ⋙ F.completion :=
   apply congrArg F.map
   ext
   rfl
+
+@[simp]
+lemma completion_iso_map_hom {X Y : ArtinResAlg Λ} (f : X ⟶ Y) (x) :
+    (completion_iso F Y).hom (F.completion.map (inclusionFunctor.map f) x) =
+    F.map f ((completion_iso F X).hom x) := by
+  simpa [-NatTrans.naturality, natiso_completion] using
+    congrFun ((natiso_completion F).inv.naturality f) x
 
 end artin
