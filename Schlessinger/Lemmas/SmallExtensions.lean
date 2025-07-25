@@ -88,7 +88,6 @@ lemma isSmallExtension_iff_length [IsLocalRing Λ] (h : Surjective p.hom) :
   have : Module.length Λ A ≠ ⊤ := Module.length_ne_top
   rw [(ENat.add_right_injective_of_ne_top this).eq_iff]
 
--- maybe replace Bijective with Iso
 -- this should be true if we swap q₁ and q₂ in ih but idk how to prove it nicely
 /-- If a property is true for isomorphisms and stable by composing on the (categorical) left
 by small extensions, then it is true for any surjective morphism. -/
@@ -138,6 +137,47 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
       change C (q₁ ≫ q₂)
       apply ih _ _ surj_mk hq₁ surj_lift
       apply ihn _ surj_lift ‹_› ‹_›
+      rw [(isSmallExtension_iff_length q₁ surj_mk).mp hq₁] at hn
+      exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
+  · exfalso
+    exact Module.length_ne_top hn
+
+    -- one could ask for `[Field X] → C X` instead of hk and hiso
+/-- induction principle on objects using small extension  -/
+@[elab_as_elim]
+lemma induction [IsLocalRing Λ] {C : ArtinResAlg Λ → Prop} (X : ArtinResAlg Λ)
+    (hk : C ArtinResAlg.residueField)
+    (hiso : ∀ {A B : ArtinResAlg Λ} (_ : A ≅ B), C B → C A)
+    (ih : ∀ {A B : ArtinResAlg Λ} (p : A ⟶ B) (_ : IsSmallExtension p), C B → C A) : C X := by
+  nontriviality X
+  generalize hn : length Λ X = n
+  induction' n using ENat.nat_induction with n ihn generalizing X
+  · exfalso
+    rw [length_eq_zero_iff] at hn
+    exact false_of_nontrivial_of_subsingleton X
+  · by_cases h : maximalIdeal X = ⊥
+    · refine hiso ?_ hk
+      apply ArtinResAlg.ofEquiv
+      refine AlgEquiv.trans ?_ (IsResidueAlgebra.algEquiv Λ X).symm
+      apply AlgEquiv.ofBijective (Ideal.Quotient.mkₐ Λ (maximalIdeal X))
+      exact (Ideal.Quotient.mk_bijective_iff_eq_bot _).mpr h
+    · have ⟨N, hN, min⟩ := wellFounded_lt.has_min {N : Ideal X | N ≠ ⊥} (Set.nonempty_of_mem h)
+      have nontriv : Nontrivial (X ⧸ N) := by
+        apply Ideal.Quotient.nontrivial
+        rintro rfl
+        apply min (maximalIdeal X) h
+        apply (maximalIdeal.isMaximal X).ne_top.lt_top
+      have surj_mk := Ideal.Quotient.mkₐ_surjective Λ N
+      set q₁ : X ⟶ ArtinResAlg.of Λ (X ⧸ N) := (ArtinResAlg.ofHom (Ideal.Quotient.mkₐ Λ N))
+      have hq₁ : IsSmallExtension (Λ:=Λ) (A:=.of Λ (X ⧸ N)) q₁ := by
+        have : (ker q₁.hom) = N := Ideal.Quotient.mkₐ_ker Λ N
+        rw [isSmallExtension_iff, this]
+        refine ⟨hN, ?_⟩
+        intro b hb
+        by_contra hc
+        exact min b hc hb
+      apply ih q₁ ‹_›
+      apply ihn _ nontriv
       rw [(isSmallExtension_iff_length q₁ surj_mk).mp hq₁] at hn
       exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
   · exfalso

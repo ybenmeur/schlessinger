@@ -1,5 +1,6 @@
 import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
+import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.Categories.Products
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
 import Schlessinger.Theorem.H2
@@ -46,17 +47,49 @@ noncomputable def nattrans_of {R : ProArtinResAlg Λ} (x : F.completion.obj R) :
     ext u
     simp [hR]
 
--- TODO : lemma that looks like ∃ n (f : (shape R ≫ F).obj n ⟶ F.obj A),
---    (nattrans_of x).app A u = (limit.π _ n) ≫ f
--- actually lemma that looks like (n : ℕ) (f : (shape R).obj n ⟶ A)
---    (h : u = quotientMkHom ≫ inclusionFunctor.map f) :
---    (nattrans_of x).app A u = F.map f (x n)
--- where theres some funky defeqs in here and quotientMkHom is the quotient map in C^ i guess
--- and (x 2) is the component of x with the identification limit ?F ≅ ?F.sections
--- this is needed to show that `IsIso ((nattrans_of F x.2).app dualNumber_C`
--- based on the fact that we have the iso (Hom (R2, k[ε])) ≅ tF
--- because then you only need to check that Hom (R, k[ε]) ≅ Hom (R2, k[ε])
--- since the lemma essentially says that the diagram commutes
+@[simp]
+lemma nattrans_of_comp_artinhom {R : ProArtinResAlg Λ} (x : F.completion.obj R)
+    (A B : ArtinResAlg Λ) (u : R ⟶ inclusionFunctor.obj A) (u' : A ⟶ B) :
+    (nattrans_of F x).app B (u ≫ inclusionFunctor.map u') = F.map u' ((nattrans_of F x).app A u) := by
+  simp [nattrans_of, hR]
+
+lemma maybe {A : ProArtinResAlg Λ} (n : ℕ) :
+    F.completion.map (proartin_quot_mk (maximalIdeal A ^ n.succ)) ≫ (completion_iso F _).hom =
+    limit.π ((inversediagram A) ⋙ F) (Opposite.op n) := by
+  rw [← Iso.eq_comp_inv]
+  apply limit.hom_ext
+  intro j
+  simp only [Functor.completion, Nat.succ_eq_add_one, Functor.comp_obj, Functor.completion_map',
+    limMap_π, Functor.whiskerRight_app, prolimit_map_nattrans_app, inclusionFunctor_obj_carrier,
+    Category.assoc]
+  rw [completion_iso_inv_π]
+  unfold inversediagram
+  by_cases h : j.unop ≤ n
+  · rw [← limit_π_transitionmap_C F (maxideal A) _ n j.unop (antitone_maxideal _ h),
+    Category.assoc]
+    congr
+    rw [← Functor.map_comp]
+    congr
+    ext x
+    refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+    rfl
+  · simp only [not_le] at h
+    rw [← limit_π_transitionmap_C F (maxideal A) _ j.unop n (antitone_maxideal _ h.le),
+    Category.assoc]
+    congr
+    rw [← Functor.map_comp]
+    congr
+    ext x
+    refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
+    rfl
+
+lemma nattrans_of_fac {R : ProArtinResAlg Λ} (x : F.completion.obj R) (A : ArtinResAlg Λ) (n : ℕ)
+    (u' : quot_C Λ (maximalIdeal R ^ n.succ) ⟶ A) :
+    (nattrans_of F x).app A (proartin_quot_mk _ ≫ inclusionFunctor.map u') =
+    F.map u' (limit.π ((inversediagram R) ⋙ F) _ x) := by
+  rw [nattrans_of_comp_artinhom]
+  apply congrArg
+  exact congrFun (maybe F n) x
 
 /-- a procouple `(R, r)` for a functor `F` *pro-represents* `F` if the morphism `hR ⟶ F` induced
 by `r` is an isomorphism -/
@@ -69,7 +102,7 @@ which is an isomorphism of the tangent spaces. -/
 def IsHull (x : Procouple F) :=
   IsSmooth (nattrans_of F x.2) ∧ IsIso ((nattrans_of F x.2).app dualNumber_C)
 
-instance (x : Procouple F) (h : IsHull F x) : IsIso ((nattrans_of F x.2).app dualNumber_C) := h.2
+-- instance (x : Procouple F) (h : IsHull F x) : IsIso ((nattrans_of F x.2).app dualNumber_C) := h.2
 
 lemma hull_of_prorepresents (x : Procouple F) (h : Prorepresents F x) : IsHull F x where
   left := by
@@ -93,7 +126,9 @@ abbrev H3 [H2 F] := Module.Finite (ResidueField Λ) (tangentSpace F)
 
 class H4 : Prop where
   cond : ∀ {A A' : ArtinResAlg Λ} (f : A' ⟶ A),
-    IsSmallExtension f → IsIso (pullbackComparison F f f)
+    [IsSmallExtension f] → PreservesLimit (cospan f f) F
+
+attribute [instance] H4.cond
 
 end
 
@@ -160,25 +195,15 @@ lemma pullbackComparison_comp {W : ArtinResAlg Λ} (h : W ⟶ Y) :
 
 lemma pullbackComparison_surj_of_surj [H1 F] (surj : Surjective g.hom) :
     Surjective (pullbackComparison F f g) := by
-  classical
-  suffices if h : Z = Z then Surjective (pullbackComparison F f (Quiver.homOfEq g rfl h)) else True by
-    simp_all
-  refine IsSmallExtension.smallext_induction (C:=fun {_ A₂} x ↦ if h : A₂ = Z then Surjective (pullbackComparison F f (Quiver.homOfEq x rfl h)) else True) g surj ?_ ?_
-  · intro A₁ A₂ q a
-    simp_all only [dite_else_true]
-    intro h
-    subst h
-    simp_all only [Quiver.homOfEq_rfl]
+  revert f
+  refine IsSmallExtension.smallext_induction g surj ?_ ?_
+  · intro A₁ A₂ q a f
     suffices IsIso (pullbackComparison F f q) by
       apply surjective_of_epi
     rw [pullbackComparison]
     apply IsIso.of_isIso_fac_right (g:=pullback.fst (F.map f) (F.map q)) (h:=F.map (pullback.fst f q))
     simp
-  · intro A₁ A₂ A₃ q₁ q₂ a a_1 a_2 a_3
-    simp_all only [dite_else_true]
-    intro h
-    subst h
-    simp_all only [Quiver.homOfEq_rfl, forall_true_left]
+  · intro A₁ A₂ A₃ q₁ q₂ a a_1 a_2 a_3 f
     rw [pullbackComparison_comp]
     apply Surjective.comp _ (surjective_of_epi _)
     apply Surjective.comp _ (H1.cond _ _ a_1)
@@ -188,7 +213,7 @@ lemma pullbackComparison_surj_of_surj [H1 F] (surj : Surjective g.hom) :
     apply Surjective.of_comp (g:=(Types.pullbackIsoPullback _ _).inv)
     apply Surjective.of_comp_left (f:=(Types.pullbackIsoPullback _ _).hom)
     · intro y
-      obtain ⟨x, hx⟩ := a_3 y.val.1
+      obtain ⟨x, hx⟩ := a_3 f y.val.1
       use ⟨(x, y.val.2), by simp [← y.2, ← hx,
         ← types_comp_apply (pullbackComparison ..), -types_comp_apply]⟩
       apply Subtype.ext
@@ -221,24 +246,24 @@ lemma preservesterminal_iff : PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)
     apply preservesLimit_of_preserves_limit_cone ArtinResAlg.isTerminalResidueField
     apply (isLimitMapConeEmptyConeEquiv _ _).symm h
 
-instance [Unique (F.obj ArtinResAlg.residueField)] :
-    PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F := by
-  rw [preservesterminal_iff]
-  apply nonempty_unique
+-- instance [Unique (F.obj ArtinResAlg.residueField)] :
+--     PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F := by
+--   rw [preservesterminal_iff]
+--   apply nonempty_unique
+noncomputable
+instance [h : PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F] :
+    Unique (F.obj ArtinResAlg.residueField) := by
+  rw [preservesterminal_iff] at h
+  exact Classical.choice h
 
 instance : PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) (hR R) := by
-  -- TODO: move this
-  have : inclusionFunctor.obj ArtinResAlg.residueField = ProArtinResAlg.residueField (Λ := Λ) := rfl
   simp_all [hR, preservesterminal_iff]
   apply Nonempty.intro
   infer_instance
 
 instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
-    IsIso (pullbackComparison (hR R) f g) := sorry
+    PreservesLimit (cospan f g) (hR R) := sorry
 
-
-instance {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
-    PreservesLimit (cospan f g) (hR R) := PreservesPullback.of_iso_comparison _
 instance : PreservesLimitsOfShape WalkingCospan (hR R) where
   preservesLimit :=  preservesLimit_of_iso_diagram _ (diagramIsoCospan _).symm
 
@@ -246,7 +271,7 @@ instance : PreservesLimitsOfShape (Discrete WalkingPair) (hR R) := by
   apply preservesBinaryProducts_of_preservesTerminal_and_pullbacks
 
 instance : H1 (hR R) where
-  cond _ _ _ := by apply surjective_of_epi
+  cond _ _ _ := surjective_of_epi _
 instance : H2 (hR R) where
   cond _ := inferInstance
 instance : H3 (hR R) := by
@@ -254,3 +279,54 @@ instance : H3 (hR R) := by
   sorry
 instance : H4 (hR R) where
   cond _ _ := inferInstance
+
+variable {F} {G : ArtinResAlg Λ ⥤ Type u}
+
+lemma H1.congr [H1 F] (i : F ≅ G) : H1 G where
+  cond := by
+    intro X Y Z f g hg
+    suffices pullbackComparison G f g = i.inv.app _ ≫ pullbackComparison F f g ≫
+        pullback.map _ _ _ _ (i.hom.app _) (i.hom.app _) (i.hom.app _) (by simp) (by simp) by
+      rw [this]
+      apply Surjective.comp
+      · apply Surjective.comp
+        · apply surjective_of_epi
+        · apply H1.cond _ _ hg
+      · apply surjective_of_epi
+    apply pullback.hom_ext
+    · simp
+    · simp
+
+lemma H2.congr [H2 F] (i : F ≅ G) : H2 G where
+  cond _ := preservesLimit_of_natIso _ i
+lemma H3.congr [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F] [H2 F]
+    [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) G] [H2 G] [H3 F] (i : F ≅ G) : H3 G := by
+  refine Module.Finite.equiv ?_ (M:=tangentSpace F)
+  apply LinearEquiv.ofBijective (nattrans_isLinear i.hom _).mk'
+  dsimp [IsLinearMap.mk']
+  constructor
+  · apply injective_of_mono
+  · apply surjective_of_epi
+omit [IsLocalRing Λ] in
+lemma H4.congr [H4 F] (i : F ≅ G) : H4 G where
+  cond _ := preservesLimit_of_natIso _ i
+
+variable (η : G ⟶ F)
+instance [h : IsIso (η.app dualNumber_C)] (M : FGModuleCat k) : IsIso (η.app (tsze_C Λ M)) :=
+  vs.instIsIsoObjFGModuleCatAppOfOf_schlessinger (Functor.whiskerLeft tsze_functor η) (h:=h) M
+
+instance {X : Type u} [CommRing X] [IsLocalRing X] [Algebra Λ X] [IsLocalHom (algebraMap Λ X)] :
+    QuotInC (denom_ideal Λ X) where
+  lt_top := by
+    suffices (denom_ideal Λ X) ≤ maximalIdeal X by
+      apply lt_of_le_of_lt this
+      rw [lt_top_iff_ne_top]
+      apply Ideal.IsMaximal.ne_top
+      exact maximalIdeal.isMaximal X
+    apply sup_le
+    · apply Ideal.pow_le_self
+      decide
+    · rw [Ideal.map_le_iff_le_comap]
+      intro x
+      simp
+  maxideal_le' := ⟨2, by simp⟩

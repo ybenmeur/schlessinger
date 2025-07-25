@@ -154,6 +154,10 @@ noncomputable def inv2_alghom : pullbackproduct B (tsze_C Λ (I p)) →ₐ[Λ] B
 noncomputable def inv2 : pullbackproduct B (tsze_C Λ (I p)) ⟶ B :=
   ArtinResAlg.ofHom (inv2_alghom p)
 
+lemma inv2_zero : productlift (𝟙 _ ) (zero_map' _ _) ≫ inv2 p = 𝟙 _ := by
+  ext
+  simp [inv2]
+
 lemma inv12comm : inv1 p ≫ p = inv2 p ≫ p := by
   ext x
   change p.hom x.val.1 = p.hom (x.val.1 + x.val.2.2.val)
@@ -218,6 +222,15 @@ noncomputable section action
 open Limits
 
 variable (F : ArtinResAlg Λ ⥤ Type u) [H2 F] [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
+
+open ZeroObject in
+-- TODO: move this
+@[simp]
+lemma zero_map_F (x : F.obj B) : F.map (zero_map' (I p) _) x = 0 := by
+  rw [zero_map']
+  simp only [tsze_functor_map, FunctorToTypes.map_comp_apply]
+  apply congrArg
+  subsingleton
 
 def auxiso1 [H2 F] :
     F.obj (pullbackproduct B (tsze_C Λ (I p))) ≅ F.obj B × F.obj (tsze_C Λ (I p)) := by
@@ -300,15 +313,12 @@ lemma action_surj [H1 F] : Surjective (action p F) := by
 
 lemma action_bij [H4 F] : Bijective (action p F) := by
   rw [action, auxmap2]
-  have := H4.cond (F:=F) p ‹_›
   constructor
   · apply injective_of_mono
   · apply surjective_of_epi
 
 variable {F} {G : ArtinResAlg Λ ⥤ Type u} [H2 G] [PreservesLimit.{0} (Functor.empty (ArtinResAlg Λ)) G]
   (η : G ⟶ F)
-
-instance [IsIso (η.app dualNumber_C)] : IsIso (η.app (tsze_C Λ (I p))) := sorry
 
 @[simps]
 def app1 : G.obj B × G.obj (tsze_C Λ (I p)) → F.obj B × F.obj (tsze_C Λ (I p)) :=
@@ -357,5 +367,14 @@ lemma exist_of_surj [H1 F] (h : Surjective (η.app (tsze_C Λ (I p)))) (x1 : G.o
       simpa using hσ
     rw [this, ← app1_def _ _ (x1, σ'), appcomm] at hσ
     simpa using congr(Prod.snd (Subtype.val $hσ))
+
+lemma action_zero (x : F.obj B) : (action p F (x, 0)).val.2 = x := by
+  have := inv2_zero p
+  apply_fun (F.map · x) at this
+  simp at this
+  simp
+  convert this
+  rw [← (auxiso1 p F).toEquiv.apply_eq_iff_eq]
+  ext <;> simp [← FunctorToTypes.map_comp_apply]
 
 end action

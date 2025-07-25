@@ -16,13 +16,13 @@ variable (X : Type u) [CommRing X] [Algebra Λ X]
 class IsArtinResAlg : Prop extends IsLocalRing X, IsArtinianRing X, IsResidueAlgebra Λ X,
   IsLocalHom (algebraMap Λ X)
 
-/-- The category of local proartinian algebras over `Λ` with fixed residue field `𝕜`. -/
+/-- The category of local Artinian algebras over `Λ` having same residue field as `Λ`. -/
 structure ArtinResAlg where
   /-- Underlying set of a `ArtinResAlg` -/
   carrier : Type u
-  /-- ring structure of a `ArtinResAlg` -/
+  /-- The commutative ring structure of a `ArtinResAlg` -/
   [commRing : CommRing carrier]
-  /-- algebra structure of a `ArtinResAlg` -/
+  /-- The algebra structure of a `ArtinResAlg` -/
   [algebra : Algebra Λ carrier]
   /-- local + Artinian + ResidueAlgebra + LocalHom -/
   [isArtinResAlg : IsArtinResAlg Λ carrier]

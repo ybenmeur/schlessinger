@@ -247,4 +247,8 @@ def inclusionFunctor : (ArtinResAlg Λ) ⥤ (ProArtinResAlg Λ) where
 instance (A : ArtinResAlg Λ) : IsArtinianRing (inclusionFunctor.obj A) :=
   inferInstanceAs (IsArtinianRing A)
 
+@[simp]
+lemma inclusion_residueField [IsLocalRing Λ] :
+  inclusionFunctor.obj ArtinResAlg.residueField = ProArtinResAlg.residueField (Λ:=Λ) := rfl
+
 end Deformation

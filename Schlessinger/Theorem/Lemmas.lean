@@ -19,11 +19,25 @@ theorem mem_maximalideal_pow (k : ℕ) (x : MPS) :
   sorry
 
 open MvPowerSeries.WithPiTopology in
-lemma eventually_in_maxideal_pow [TopologicalSpace Λ] (h : ∀ k : ℕ, IsOpen (maximalIdeal Λ ^ k).carrier) (N : ℕ):
+lemma eventually_in_maxideal_pow [TopologicalSpace Λ]
+    (h : ∀ k : ℕ, (maximalIdeal Λ ^ k).carrier ∈ nhds 0) (N : ℕ):
     ∀ᶠ x in nhds 0, x ∈ maximalIdeal MPS ^ N := by
   simp_rw [mem_maximalideal_pow, Filter.eventually_iff]
-  apply Filter.eventually_mem_set.mpr
-  sorry
+  have h1 := Finsupp.finite_of_degree_le (σ := Fin r) N
+  have h2 : ∀ a ∈ {f : Fin r →₀ ℕ| f.degree ≤ N}, (maximalIdeal Λ ^ (N - a.degree)).carrier ∈ nhds 0 :=
+    fun a a_1 ↦ h (N - a.degree)
+  convert set_pi_mem_nhds h1 h2
+  ext
+  constructor
+  · intro h a ha
+    apply h
+  · intro h n
+    by_cases hn : n.degree ≤ N
+    · apply h
+      apply hn
+    · have : N - n.degree = 0 := by omega
+      rw [this, pow_zero, Ideal.one_eq_top]
+      trivial
 
 instance [IsComplete Λ] : IsComplete MPS where
   prec' := by
@@ -111,7 +125,7 @@ lemma JN_le (k : ℕ) :
   rw [← sup_of_le_left (hmJ k)]
   apply N_def
 
-def indstep {k : ℕ} (x₀ : J (N k)) :
+lemma indstep {k : ℕ} (x₀ : J (N k)) :
     ∃ x : J (N (k + 1)), x₀.val - x ∈ maximalIdeal R ^ k := by
   have : x₀.val ∈ J (N (k + 1)) ⊔ maximalIdeal R ^ k := by
     apply N_def J hJ

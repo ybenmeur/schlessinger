@@ -66,7 +66,8 @@ namespace vs
 
 open Limits FGModuleCat
 
-def finrR (r : ℕ) : Fin r → FGModuleCat R := fun _ ↦ of R R
+@[nolint unusedArguments]
+def finrR : Fin r → FGModuleCat R := fun _ ↦ of R R
 
 /-- The product cone induced by the concrete product. -/
 def productCone : Fan Z :=

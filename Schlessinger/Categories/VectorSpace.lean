@@ -375,4 +375,7 @@ lemma nattrans_eq_linmap (M : FGModuleCat R) : η.app M = linmap_of_nattrans η 
 
 -- maybe also (M ⟶ N) →ₗ[R] (L.obj M ⟶ L.obj N)
 
+-- induction on the dimension of M
+instance [h : IsIso (η.app (.of R R))] (M : FGModuleCat R) : IsIso (η.app M) := sorry
+
 end vs
