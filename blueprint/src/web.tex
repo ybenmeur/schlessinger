@@ -6,17 +6,19 @@
 
 \documentclass{report}
 
+\usepackage{tikz-cd}
 \usepackage{amssymb, amsthm, amsmath}
 \usepackage{hyperref}
 \usepackage[showmore, dep_graph]{blueprint}
-
+\usepackage{cleveref}
+% \usepackage{enumitem}
 
 \input{macros/common}
 \input{macros/web}
 
-\home{https://ybenmeur.github.io/schlessinger_project}
-\github{https://github.com/ybenmeur/schlessinger_project}
-\dochome{https://ybenmeur.github.io/schlessinger_project/docs}
+\home{https://ybenmeur.github.io/schlessinger}
+\github{https://github.com/ybenmeur/schlessinger}
+\dochome{https://ybenmeur.github.io/schlessinger/docs}
 
 \title{Schlessinger's criterion}
 \author{ybenmeur}
@@ -24,4 +26,8 @@
 \begin{document}
 \maketitle
 \input{content}
+
+\bibliographystyle{alpha}
+\bibliography{bibliography}
+
 \end{document}

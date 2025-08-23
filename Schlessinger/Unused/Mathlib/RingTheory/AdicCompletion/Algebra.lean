@@ -1,5 +1,5 @@
 import Mathlib.RingTheory.AdicCompletion.Algebra
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic
+import Schlessinger.Unused.Mathlib.RingTheory.AdicCompletion.Basic
 
 suppress_compilation
 

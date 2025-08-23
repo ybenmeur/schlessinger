@@ -1,7 +1,4 @@
-import Schlessinger.Defs.Completion
-import Schlessinger.Defs.IsSmooth
 import Schlessinger.Categories.Products
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
 
 set_option linter.style.header false
 -- set_option profiler true
@@ -34,7 +31,7 @@ open FGModuleCat vs
 variable (R : Type u) [CommRing R] (r : ℕ)
 
 variable (Λ) in
-def finmodule := of R (Fin r → R)
+abbrev finmodule := of R (Fin r → R)
 -- def proj (j : Fin r) : finmodule R r ⟶ of R R := ofHom (LinearMap.proj j)
 def fintsze := tsze_C Λ (finmodule k r)
 def isofinzero : finmodule R 0 ≅ (of _ PUnit) :=
@@ -47,17 +44,6 @@ def isofinonek : finmodule R 1 ≅ .of _ R :=
 -- lemma isofinonek_prop : (isofinonek _).hom = proj R 1 0 := rfl
 def isofinsucc : finmodule R (r + 1) ≅ prod ((.of _ R)) (finmodule R r) :=
   (Fin.consLinearEquiv R fun _ ↦ R).symm.toFGModuleCatIso
--- lemma isofinsucc_hom_fst : (isofinsucc R r).hom ≫ fst _ _ = proj R _ 0 := rfl
--- lemma isofinsucc_hom_snd_proj (j : Fin r) :
---     (isofinsucc R r).hom ≫ snd _ _ ≫ proj R r j = proj R _ j.succ := rfl
--- lemma isofinsucc_inv_proj_zero :
---     (isofinsucc R r).inv ≫ proj R _ 0 = fst _ _ := rfl
--- lemma isofinsucc_inv_proj_succ (j : Fin r) :
---     (isofinsucc R r).inv ≫ proj R _ j.succ = snd _ _ ≫ proj R _ j := rfl
--- #check ModuleCat.productCone
--- not used for now but i should be using the projs when i start talking about products (not binary)
--- TODO: note that some lemmas here are still useless
-
 
 section product
 
@@ -234,17 +220,9 @@ instance [H2 F] : PreservesLimit (pair A' (fintsze r)) F := by
     rw [← auxisosucc_eq_prodcomparison]
     infer_instance
 
-lemma exists_iso_finmodule (M : FGModuleCat _) : ∃ n, Nonempty (M ≅ finmodule k n) := by
-  use Module.finrank k M
-  have := nonempty_linearEquiv_of_lift_rank_eq (R:=k) (M:=M) (M':=finmodule k (Module.finrank k M))
-    (by simp [finmodule])
-  apply Nonempty.intro
-  apply LinearEquiv.toFGModuleCatIso
-  apply Classical.choice this
-
-instance [H2 F] (M) : PreservesLimit (pair A' (tsze_functor.obj M)) F := by
-  let e := Classical.choice (exists_iso_finmodule M).choose_spec
-  apply preservesLimit_of_iso_diagram F (K₁ := pair A' (fintsze (exists_iso_finmodule M).choose))
+instance [H2 F] (M : FGModuleCat k) : PreservesLimit (pair A' (tsze_functor.obj M)) F := by
+  let e := Classical.choice (vs.exists_iso_finmodule M).choose_spec
+  apply preservesLimit_of_iso_diagram F (K₁ := pair A' (fintsze (vs.exists_iso_finmodule M).choose))
   apply mapPairIso
   · apply Iso.refl A'
   · apply (tsze_functor.mapIso e.symm)
@@ -256,8 +234,4 @@ instance [H2 F] (M N) : PreservesLimit (pair M N ⋙ tsze_functor) F :=
 instance [H2 F] : PreservesLimitsOfShape (Discrete WalkingPair) (tsze_functor ⋙ F) where
   preservesLimit := preservesLimit_of_iso_diagram _ (diagramIsoPair _).symm
 
--- noncomputable instance [H2 F] : AddCommMonoid (tangentSpace F) := inferInstance
-
--- noncomputable instance [H2 F] : Module (ResidueField Λ) (tangentSpace F) := inferInstance
-
--- noncomputable instance [H2 F] : AddCommGroup (tangentSpace F) := inferInstance
+-- #min_imports

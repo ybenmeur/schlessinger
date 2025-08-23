@@ -1,11 +1,8 @@
-import Schlessinger.Categories.HasPullbacks
-import Schlessinger.Categories.Terminal
-import Schlessinger.TrivSqZeroExt
-import Mathlib.Algebra.Group.Action.Opposite
 import Mathlib.Algebra.Category.FGModuleCat.Limits
-import Schlessinger.Mathlib.Algebra.Algebra.Tower
-import Schlessinger.Mathlib.Algebra.Module.Commutative
+import Schlessinger.Categories.Terminal
 import Schlessinger.Categories.VectorSpace
+import Schlessinger.Mathlib.Algebra.Module.Commutative
+import Schlessinger.TrivSqZeroExt
 
 universe u
 
@@ -18,68 +15,6 @@ variable (Λ : Type u) [CommRing Λ] [IsLocalRing Λ]
 local notation3 "k" => (ResidueField Λ)
 
 section prod
--- variable {Λ} in
--- noncomputable def pullbackproduct (X Y Z : ArtinResAlg Λ) (h : IsTerminal Z) :=
---   pullbackinC (h.from X) (h.from Y)
-
--- variable {Λ} in
--- def productcone (X Y Z : ArtinResAlg Λ) (h : IsTerminal Z) :=
---   BinaryFan.mk (fstinC (h.from X) (h.from Y)) (sndinC (h.from X) (h.from Y))
-
--- variable {Λ} in
--- noncomputable def islimitproduct (X Y Z : ArtinResAlg Λ) (h : IsTerminal Z) :
---     IsLimit (productcone X Y Z h) :=
---   isProductOfIsTerminalIsPullback (h.from X) (h.from Y)
---     (fstinC (h.from X) (h.from Y))
---     (sndinC (h.from X) (h.from Y))
---     h
---     (PullbackCone.mkSelfIsLimit (isLimit_pullbackConeinC _ _))
-
--- variable {Λ} in
--- noncomputable def productlift {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) : W ⟶ pullbackproduct X Y Z h :=
---   (islimitproduct _ _ _ _).lift (BinaryFan.mk f g)
-
--- @[simp]
--- lemma productlift_fst {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) : productlift h f g ≫ (productcone X Y Z h).fst = f := rfl
-
--- @[simp]
--- lemma productlift_snd {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) : productlift h f g ≫ (productcone X Y Z h).snd = g := rfl
-
--- @[simp]
--- lemma productlift_fstinC {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) : productlift h f g ≫ fstinC _ _ = f := rfl
-
--- @[simp]
--- lemma productlift_sndinC {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) : productlift h f g ≫ sndinC _ _ = g := rfl
-
--- @[simp]
--- lemma productlift_fst_apply {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
---     (productcone X Y Z h).fst.hom ((productlift h f g).hom x) = f.hom x := rfl
-
--- @[simp]
--- lemma productlift_snd_apply {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
---     (productcone X Y Z h).snd.hom ((productlift h f g).hom x) = g.hom x := rfl
-
--- @[simp]
--- lemma productlift_fstinC_apply {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
---     (fstinC _ _).hom ((productlift h f g).hom x) = f.hom x := rfl
-
--- @[simp]
--- lemma productlift_sndinC_apply {W X Y Z : ArtinResAlg Λ} (h : IsTerminal Z)
---     (f : W ⟶ X) (g : W ⟶ Y) (x : W) :
---     (sndinC _ _).hom ((productlift h f g).hom x) = g.hom x := rfl
-
--- variable {Λ} in
--- noncomputable def prodiso (X Y Z : ArtinResAlg Λ) (h : IsTerminal Z) :
---     prod X Y ≅ pullbackproduct X Y Z h :=
---   limit.isoLimitCone ⟨_, islimitproduct X Y Z h⟩
 
 variable {Λ} in
 noncomputable def pullbackproduct (X Y : ArtinResAlg Λ) :=
@@ -181,9 +116,6 @@ end prod
 
 local notation "tsze" => TrivSqZeroExt
 variable (M N : FGModuleCat (ResidueField Λ))
--- variable [AddCommGroup M] [AddCommGroup N]
--- variable [Module (ResidueField Λ) M]
--- variable [Module (ResidueField Λ) N]
 
 section tszebasic
 
@@ -196,13 +128,9 @@ scoped instance : Module kᵐᵒᵖ M := Commutative.RightModule.instModuleMulOp
 
 scoped instance : IsCentralScalar k M := Commutative.RightModule.instIsCentralScalar_schlessinger _ _
 
--- variable (M' : FGModuleCat (ResidueField Λ))
-
--- noncomputable scoped instance : Module Λ M' := RestrictScalars.module Λ k M'
-
--- variable [Module.Finite (ResidueField Λ) M] [Module.Finite (ResidueField Λ) N]
-
 noncomputable def tsze_C : ArtinResAlg Λ := .of Λ (tsze k M)
+
+lemma eq_tsze_C : .of Λ (tsze k M) = tsze_C Λ M := rfl
 
 @[simps!]
 noncomputable
@@ -415,6 +343,13 @@ noncomputable
 def zero_map' : B ⟶ (tsze_C Λ M) := zero_map B ≫ tsze_functor.map (vs.zero_hom 0 M)
 
 @[simp]
+lemma zero_map_F (x : F.obj B) : F.map (zero_map' M _) x = 0 := by
+  rw [zero_map']
+  simp only [tsze_functor_map, FunctorToTypes.map_comp_apply]
+  apply congrArg
+  subsingleton
+
+@[simp]
 lemma zero_map'_apply (x : B) : (zero_map' M B).hom x = ((toResidueField _).hom x, 0) := by
   dsimp only [tsze_C, zero_map', zero_map, FGModuleCat.of_carrier, tsze_functor_map, tsze_C_map,
     ArtinResAlg.hom_comp, AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply]
@@ -436,11 +371,5 @@ lemma nattrans_isLinear (M : FGModuleCat k) : IsLinearMap k (η.app (tsze_C Λ M
   simp [ν] at this
   rw [this]
   apply LinearMap.isLinear
-
-section maps
-
-local notation3 "kM" => (tsze (ResidueField Λ) M)
-local notation3 "prj" => (fstHom Λ (ResidueField Λ) M)
-local notation3 "plbk" => pullbackSubalgebra prj prj
 
 -- #min_imports

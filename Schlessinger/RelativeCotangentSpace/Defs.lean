@@ -1,5 +1,3 @@
-import Mathlib.Algebra.Module.Torsion
-import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Ideal.Cotangent
 import Schlessinger.Categories.Lemma
 
@@ -92,12 +90,10 @@ lemma istorsion : Module.IsTorsionBySet Λ (relativeCotangentSpace Λ X) (maxima
   rintro x ⟨r, hr⟩
   induction' x using Submodule.Quotient.induction_on with x
   obtain ⟨x, hx⟩ := x
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-  change r • x ∈ denom_ideal Λ X
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
   apply Ideal.mem_sup_right
   suffices r • x ∈ (maximalIdeal Λ) • (⊤ : Submodule Λ X) by
-    simp_all only [SetLike.mem_coe, mem_maximalIdeal, mem_nonunits_iff, Ideal.smul_top_eq_map,
-      Submodule.restrictScalars_mem]
+    simp_all
   apply Submodule.smul_mem_smul hr
   trivial
 
@@ -110,8 +106,7 @@ lemma istorsion' : Module.IsTorsionBySet X (relativeCotangentSpace Λ X) (maxima
   rintro x ⟨r, hr⟩
   induction' x using Submodule.Quotient.induction_on with x
   obtain ⟨x, hx⟩ := x
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-  change r • x ∈ denom_ideal Λ X
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
   apply Ideal.mem_sup_left
   rw [sq]
   apply Ideal.mul_mem_mul hr hx
@@ -180,3 +175,5 @@ lemma commutativediag :
   rfl
 
 end cotangentSpace
+
+-- #min_imports

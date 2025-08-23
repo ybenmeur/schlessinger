@@ -89,7 +89,8 @@ def assoc (P : FGModuleCat R) : prod (prod M N) P ≅ prod M (prod N P) :=
 @[simp]
 lemma assoc_fst (P : FGModuleCat R) : (assoc M N P).hom ≫ fst _ _ = fst _ _ ≫ fst _ _ := rfl
 @[simp]
-lemma assoc_snd_fst (P : FGModuleCat R) : (assoc M N P).hom ≫ snd _ _ ≫ fst _ _ = fst _ _ ≫ snd _ _ := rfl
+lemma assoc_snd_fst (P : FGModuleCat R) :
+    (assoc M N P).hom ≫ snd _ _ ≫ fst _ _ = fst _ _ ≫ snd _ _ := rfl
 @[simp]
 lemma assoc_snd_snd (P : FGModuleCat R) : (assoc M N P).hom ≫ snd _ _ ≫ snd _ _ = snd _ _ := rfl
 
@@ -343,7 +344,8 @@ instance : Module R (L.obj M) where
       Function.comp_apply, map_smul]
     rw [mul_comm]
     apply mul_smul
-  smul_zero _ := by simp [zero_hom, ← FunctorToTypes.map_comp_apply, -Functor.map_comp, zero_def, -map_zero]
+  smul_zero _ := by simp [zero_hom, ← FunctorToTypes.map_comp_apply, -Functor.map_comp, zero_def,
+    -map_zero]
   smul_add a x y := by
     have := congr(L.map $(smuladd_comm M a))
     simpa [iso_map] using congrFun this ((iso _ _ _).inv (x, y))
@@ -375,7 +377,22 @@ lemma nattrans_eq_linmap (M : FGModuleCat R) : η.app M = linmap_of_nattrans η 
 
 -- maybe also (M ⟶ N) →ₗ[R] (L.obj M ⟶ L.obj N)
 
+
+lemma exists_iso_finmodule {R : Type u} [Field R] (M : FGModuleCat R) :
+    ∃ n, Nonempty (M ≅ (of R (Fin n → R))) := by
+  use Module.finrank R M
+  have := nonempty_linearEquiv_of_lift_rank_eq (R:=R) (M:=M)
+    (M':=of R (Fin (Module.finrank R M) → R)) (by simp)
+  apply Nonempty.intro
+  apply LinearEquiv.toFGModuleCatIso
+  apply Classical.choice this
+
 -- induction on the dimension of M
-instance [h : IsIso (η.app (.of R R))] (M : FGModuleCat R) : IsIso (η.app M) := sorry
+instance isIso_natTrans_of_isIso_dim1 {R : Type u} [Field R] {L L' : FGModuleCat R ⥤ Type u}
+    [PreservesFiniteProducts L] [PreservesFiniteProducts L'] (η : L ⟶ L')
+    [h : IsIso (η.app (of R R))] : IsIso η := by
+  sorry
 
 end vs
+
+-- #min_imports

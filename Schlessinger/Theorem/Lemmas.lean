@@ -1,13 +1,12 @@
-import Schlessinger.Mathlib.RingTheory.MvPowerSeries.Noetherian
-import Schlessinger.Categories.Quotient
 import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.RingTheory.MvPowerSeries.PiTopology
+import Schlessinger.Categories.Quotient
 
-open Deformation
+open Deformation IsLocalRing
 
 section mps
 
-open IsLocalRing MvPowerSeries Finsupp Deformation IsResidueAlgebra
+open MvPowerSeries Finsupp IsResidueAlgebra
 
 variable (Λ : Type*) [CommRing Λ] [IsLocalRing Λ] (r : ℕ)
 
@@ -24,7 +23,8 @@ lemma eventually_in_maxideal_pow [TopologicalSpace Λ]
     ∀ᶠ x in nhds 0, x ∈ maximalIdeal MPS ^ N := by
   simp_rw [mem_maximalideal_pow, Filter.eventually_iff]
   have h1 := Finsupp.finite_of_degree_le (σ := Fin r) N
-  have h2 : ∀ a ∈ {f : Fin r →₀ ℕ| f.degree ≤ N}, (maximalIdeal Λ ^ (N - a.degree)).carrier ∈ nhds 0 :=
+  have h2 : ∀ a ∈ {f : Fin r →₀ ℕ| f.degree ≤ N},
+      (maximalIdeal Λ ^ (N - a.degree)).carrier ∈ nhds 0 :=
     fun a a_1 ↦ h (N - a.degree)
   convert set_pi_mem_nhds h1 h2
   ext
@@ -65,8 +65,7 @@ instance [IsComplete Λ] : IsComplete MPS where
     by_cases hv : v.degree ≤ n
     · have this := (this v).choose_spec (n - v.degree)
       rw [SModEq.sub_mem] at this
-      change coeff _ _ _ - L v ∈ _ at this
-      simp_all [map_sub, coeff_apply]
+      simp_all [map_sub, coeff_apply, g, L]
     · have : n - v.degree = 0 := Nat.sub_eq_zero_of_le (not_le.mp hv).le
       simp_all
 
@@ -82,8 +81,6 @@ instance : IsResidueAlgebra Λ MPS where
 end mps
 
 section topo
-
-open IsLocalRing
 
 variable {R : Type*} [CommRing R] [IsLocalRing R]
 variable (J : ℕ → Ideal R) (hJ : Antitone J) (hmJ : ∀ n, (maximalIdeal R) ^ n ≤ J n)
@@ -108,7 +105,8 @@ theorem WellFoundedLT.antitone_chain_condition {α : Type*} [PartialOrder α] [h
   obtain ⟨n, hn⟩ := this.monotone_chain_condition a.dual
   aesop
 
-local notation "N" => Exists.choose (Classical.axiomOfChoice (fun k ↦ WellFoundedLT.antitone_chain_condition (seq J hJ k)))
+local notation "N" => Exists.choose
+  (Classical.axiomOfChoice (fun k ↦ WellFoundedLT.antitone_chain_condition (seq J hJ k)))
 
 lemma N_def (k : ℕ) (i : ℕ) : seq J hJ k (N k) ≤ seq J hJ k i := by
   by_cases h : i ≤ N k
@@ -157,7 +155,7 @@ lemma seqx_mem (i : ℕ) (x : J (N i)) (k : ℕ) : seqx J hJ i x k ∈ J k := by
   by_cases h : i ≤ k <;> simp [seqx, h]
   · apply JN_le J hJ hmJ
     apply Ideal.mem_sup_left
-    grind -- yay
+    grind
   · simp_all
     apply (hJ h.le)
     apply JN_le J hJ hmJ
@@ -190,6 +188,7 @@ lemma adiccauchy (i : ℕ) (x : J (N i)) :
       rfl
 
 include hJ hmJ in
+@[stacks 06SE]
 theorem sametopo' [IsComplete R] (n : ℕ) :
     ∃ k, J k ≤ (maximalIdeal R) ^ n ⊔ iInf J := by
   use N n
@@ -270,3 +269,5 @@ theorem sametopo [IsComplete R] (hmJ : ∀ n, (maximalIdeal R) ^ (n + 2) ≤ J n
   apply le_trans (J_le_aux_max_2 _ hJ _) hk
 
 end topo
+
+-- #min_imports

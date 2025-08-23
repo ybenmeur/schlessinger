@@ -7,12 +7,12 @@ import Schlessinger.Mathlib.RingTheory.LocalRing.FLTDefs
 
 set_option linter.style.header false
 
-open Function
+open Function IsLocalRing
 
 variable (𝓞 : Type*)
   [CommRing 𝓞]
 
-local notation3:max "𝓴" 𝓞 => (IsLocalRing.ResidueField 𝓞)
+local notation3:max "𝓴" 𝓞 => (ResidueField 𝓞)
 
 variable (A : Type*) [CommRing A] [Algebra 𝓞 A] [IsLocalRing A]
 
@@ -33,28 +33,28 @@ lemma isSurjective : Surjective (algebraMap 𝓞 (𝓴 A)) := isSurjective'
 lemma algebraMap_surjective : Surjective (algebraMap 𝓞 (𝓴 A)) := isSurjective'
 
 instance [IsLocalRing 𝓞] : IsResidueAlgebra 𝓞 𝓞 where
-  isSurjective' := IsLocalRing.residue_surjective
+  isSurjective' := residue_surjective
 
 instance [IsLocalRing 𝓞] : IsLocalHom (algebraMap 𝓞 A) := by
-  apply ((IsLocalRing.local_hom_TFAE _).out 0 4).mpr
-  have : RingHom.ker (algebraMap 𝓞 (𝓴 A)) = IsLocalRing.maximalIdeal 𝓞 := by
-    apply IsLocalRing.eq_maximalIdeal
+  apply ((local_hom_TFAE _).out 0 4).mpr
+  have : RingHom.ker (algebraMap 𝓞 (𝓴 A)) = maximalIdeal 𝓞 := by
+    apply eq_maximalIdeal
     exact RingHom.ker_isMaximal_of_surjective _ (isSurjective _ _)
   rw [← this]
-  have : RingHom.ker (algebraMap A (𝓴 A)) = IsLocalRing.maximalIdeal A := by
-    apply IsLocalRing.eq_maximalIdeal
+  have : RingHom.ker (algebraMap A (𝓴 A)) = maximalIdeal A := by
+    apply eq_maximalIdeal
     apply RingHom.ker_isMaximal_of_surjective (algebraMap A (𝓴 A))
     exact Submodule.mkQ_surjective _
   rw [← this]
   rfl
 
 lemma surjective [IsLocalRing 𝓞] : Surjective (algebraMap (𝓴 𝓞) (𝓴 A)) := by
-  have hsurj1 := IsLocalRing.residue_surjective (R := 𝓞)
+  have hsurj1 := residue_surjective (R := 𝓞)
   have hsurj2 := IsResidueAlgebra.isSurjective 𝓞 A
   exact (Function.Surjective.of_comp_iff (algebraMap (𝓴 𝓞) (𝓴 A)) hsurj1).mp hsurj2
 
 lemma algebraMap_bijective [IsLocalRing 𝓞] : Bijective (algebraMap (𝓴 𝓞) (𝓴 A)) := by
-  have hsurj1 := IsLocalRing.residue_surjective (R := 𝓞)
+  have hsurj1 := residue_surjective (R := 𝓞)
   have hsurj2 := IsResidueAlgebra.algebraMap_surjective 𝓞 A
   exact ⟨(algebraMap (𝓴 𝓞) (𝓴 A)).injective,
     (Function.Surjective.of_comp_iff (algebraMap (𝓴 𝓞) (𝓴 A)) hsurj1).mp hsurj2⟩
@@ -77,14 +77,15 @@ variable (B : Type*) [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsLocalHom (
 include f in
 omit [IsResidueAlgebra 𝓞 A] [IsLocalHom (algebraMap 𝓞 B)] in
 variable {𝓞 A B} in
-lemma isResidueAlg_of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
+lemma of_localHom [IsResidueAlgebra 𝓞 A] : IsResidueAlgebra 𝓞 B where
   isSurjective' := by
-    let g := IsLocalRing.ResidueField.map f.toRingHom
+    let g := ResidueField.map f.toRingHom
     have a : (algebraMap 𝓞 (𝓴 A)) = g.comp (algebraMap 𝓞 (𝓴 B)) := by
-      change (IsLocalRing.residue A).comp (algebraMap 𝓞 A) =
-        (g.comp (IsLocalRing.residue B)).comp (algebraMap 𝓞 B)
-      simp [g, IsLocalRing.ResidueField.map_comp_residue]
-      aesop
+      rw [IsScalarTower.algebraMap_eq 𝓞 A (𝓴 A)]
+      rw [IsScalarTower.algebraMap_eq 𝓞 B (𝓴 B)]
+      ext x
+      simp [g, ResidueField.map_comp_residue, ResidueField.algebraMap_eq,
+        ← RingHom.comp_assoc]
     have c := isSurjective 𝓞 A
     rw [a] at c
     simp only [RingHom.coe_comp] at c
@@ -94,21 +95,16 @@ section Quotient
 
 variable {A} in
 omit [IsLocalRing A] in
-lemma Ideal.neq_top_of_nontrivial_quotient (I : Ideal A) [nontrivial : Nontrivial (A ⧸ I)]
-    : I ≠ ⊤ := Ideal.Quotient.zero_ne_one_iff.mp zero_ne_one
+lemma Ideal.neq_top_of_nontrivial_quotient (I : Ideal A) [nontrivial : Nontrivial (A ⧸ I)] :
+    I ≠ ⊤ := Ideal.Quotient.zero_ne_one_iff.mp zero_ne_one
 
 variable {A} in
 lemma residue_of_quot_surjective (I : Ideal A) [Nontrivial (A ⧸ I)] :
     Surjective (algebraMap (𝓴 A) (𝓴 (A ⧸ I))) := by
-  change Surjective (Ideal.quotientMap _ _ (by
-    intro nu hnu
-    -- have : ¬IsUnit (Ideal.Quotient.mk I nu) := by
-    --   by_contra hfnu
-    --   exact hnu ((IsLocalHom.quotient_mk I).map_nonunit nu hfnu)
-    simp_all only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_map_iff,
-      not_false_eq_true, Ideal.Quotient.algebraMap_eq, Ideal.mem_comap]
-  ))
-  exact Ideal.quotientMap_surjective (Ideal.Quotient.mk_surjective)
+  apply Ideal.quotientMap_surjective (Ideal.Quotient.mk_surjective)
+  intro nu hnu
+  simp_all only [mem_maximalIdeal, mem_nonunits_iff, isUnit_map_iff,
+    not_false_eq_true, Ideal.mem_comap]
 
 instance quotient (I : Ideal A) [Nontrivial (A ⧸ I)] : IsResidueAlgebra 𝓞 (A ⧸ I) where
   isSurjective' := by
@@ -118,7 +114,7 @@ instance quotient (I : Ideal A) [Nontrivial (A ⧸ I)] : IsResidueAlgebra 𝓞 (
     exact Function.Surjective.comp (residue_of_quot_surjective I)
       (IsResidueAlgebra.isSurjective 𝓞 A)
 
-instance : IsResidueAlgebra 𝓞 (IsLocalRing.ResidueField A) := quotient _ _ _
+instance : IsResidueAlgebra 𝓞 (ResidueField A) := quotient _ _ _
 
 end Quotient
 
@@ -129,7 +125,7 @@ variable {𝓞 A} {B : Type*} [CommRing B] [Algebra 𝓞 B] [IsLocalRing B] [IsR
 lemma of_restrictScalars [Algebra A B] [isScalarTower : IsScalarTower 𝓞 A B]
     [isLocalHom : IsLocalHom (algebraMap A B)] : IsResidueAlgebra A B where
   isSurjective' := by
-    have h : algebraMap A (𝓴 B) = (algebraMap (𝓴 A) (𝓴 B)) ∘ (IsLocalRing.residue A) := by aesop
+    have h : algebraMap A (𝓴 B) = (algebraMap (𝓴 A) (𝓴 B)) ∘ (residue A) := by aesop
     rw [h]
     have hsurj1 : Surjective (algebraMap (𝓴 A) (𝓴 B)) := by
       have hcomp : (algebraMap (𝓴 A) (𝓴 B)) ∘ (algebraMap 𝓞 (𝓴 A)) = (algebraMap 𝓞 (𝓴 B)) := by
@@ -143,7 +139,7 @@ lemma of_restrictScalars [Algebra A B] [isScalarTower : IsScalarTower 𝓞 A B]
       have hsurj12 : Surjective (algebraMap 𝓞 (𝓴 B)) := IsResidueAlgebra.isSurjective 𝓞 B
       rw [← hcomp] at hsurj12
       exact (Surjective.of_comp_iff (algebraMap (𝓴 A) (𝓴 B)) hsurj11).mp hsurj12
-    have hsurj2 : Surjective (IsLocalRing.residue A) := (IsLocalRing.residue_surjective (R := A))
+    have hsurj2 : Surjective (residue A) := (residue_surjective (R := A))
     exact Function.Surjective.comp hsurj1 hsurj2
 
 end Relative
@@ -176,7 +172,7 @@ variable [IsLocalRing 𝓞] [IsLocalHom (algebraMap 𝓞 A)] in
 lemma residue_preimage_eq_iff {r : A} {a} :
     residue _ (preimage 𝓞 r) = a ↔ residue _ r = ResidueField.map (algebraMap 𝓞 A) a := by
   rw [← (IsResidueAlgebra.algebraMap_bijective 𝓞 A).1.eq_iff]
-  erw [ResidueField.map_residue] -- IsLocalRing.ResidueField.instAlgebra needs a def lemma
+  erw [ResidueField.map_residue] -- ResidueField.instAlgebra needs a def lemma
   rw [residue_preimage]
   rfl
 

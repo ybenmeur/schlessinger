@@ -1,6 +1,6 @@
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import Mathlib.RingTheory.Finiteness.Subalgebra
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic
+import Schlessinger.Unused.Mathlib.RingTheory.AdicCompletion.Basic
 
 -- i will probably have to make a lemma with a family of maps M/I^n M -> N/I^n N that gives
 -- surjective lift or something like that

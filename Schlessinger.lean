@@ -1,7 +1,6 @@
 import Schlessinger.Categories.ArtinResAlg
 import Schlessinger.Categories.HasPullbacks
 import Schlessinger.Categories.Lemma
-import Schlessinger.Categories.LocalAlg
 import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.Products
 import Schlessinger.Categories.Prolimit
@@ -10,19 +9,12 @@ import Schlessinger.Categories.Terminal
 import Schlessinger.Categories.VectorSpace
 import Schlessinger.Defs.Completion
 import Schlessinger.Defs.IsSmooth
-import Schlessinger.InverseLimit
 import Schlessinger.IsResidueAlgebra
 import Schlessinger.Lemmas.IsEssential
-import Schlessinger.Lemmas.Lemma11
 import Schlessinger.Lemmas.Remark215
 import Schlessinger.Lemmas.SmallExtensions
-import Schlessinger.Mathlib.Algebra.Algebra.Hom
-import Schlessinger.Mathlib.Algebra.Algebra.Tower
 import Schlessinger.Mathlib.Algebra.Module.Commutative
 import Schlessinger.Mathlib.Order.Hom.Basic
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.Algebra
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.Basic
-import Schlessinger.Mathlib.RingTheory.AdicCompletion.IsPrecomplete
 import Schlessinger.Mathlib.RingTheory.Ideal.Quotient.Operations
 import Schlessinger.Mathlib.RingTheory.Length
 import Schlessinger.Mathlib.RingTheory.LocalRing.AlgHom.Basic
@@ -30,7 +22,6 @@ import Schlessinger.Mathlib.RingTheory.LocalRing.FLTDefs
 import Schlessinger.Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Schlessinger.Mathlib.RingTheory.MvPowerSeries.Noetherian
 import Schlessinger.Mathlib.RingTheory.PowerSeries.Noetherian
-import Schlessinger.Nakayama
 import Schlessinger.RelativeCotangentSpace.Defs
 import Schlessinger.RelativeCotangentSpace.Derivations
 import Schlessinger.RelativeCotangentSpace.MvPowerSeries

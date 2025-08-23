@@ -1,4 +1,5 @@
 import Schlessinger.Categories.ProArtinResAlg
+import Schlessinger.Mathlib.RingTheory.Ideal.Quotient.Operations
 
 universe u
 
@@ -9,22 +10,11 @@ variable (Λ X : Type u) [CommRing Λ] [CommRing X] [Algebra Λ X] [IsLocalRing 
 
 variable {Λ}
 
--- instance (n) : Nontrivial (X ⧸ (prolimit.denom X (n + 1))) := by
---   rw [prolimit.denom]
---   apply Submodule.Quotient.nontrivial_of_lt_top
---   simp [pow_add]
---   apply lt_of_le_of_lt
---   apply Ideal.mul_le_left
---   rw [lt_top_iff_ne_top]
---   apply Ideal.IsMaximal.ne_top
---   exact maximalIdeal.isMaximal X
-
--- variable (A : Type*) [CommRing A] [IsLocalRing A] [Algebra Λ A]
 abbrev maxideal (n : ℕ) := maximalIdeal X ^ n.succ
+
 omit [IsNoetherianRing X] in
 lemma antitone_maxideal : Antitone (maxideal X) := by
   intro n m hnm
-  -- simp [maxideal]
   apply Ideal.pow_le_pow_right
   omega
 
@@ -108,7 +98,7 @@ instance quotInC_sup' {R : Type u} [CommRing R] [IsLocalRing R] {J K : Ideal R}
     ⟨(QuotInC.maxideal_le J).choose, le_trans (QuotInC.maxideal_le J).choose_spec le_sup_right⟩
 
 variable {X} in
-instance is_artinian_of_exists (J : Ideal X) [QuotInC J] : IsArtinianRing (X ⧸ J) := by
+instance is_artinian_of_quotInC (J : Ideal X) [QuotInC J] : IsArtinianRing (X ⧸ J) := by
   apply isArtinian_of_noetherian_nilpotent
   obtain ⟨n, hn⟩ := QuotInC.maxideal_le J
   use n
@@ -124,7 +114,8 @@ lemma QuotInC.of_nontrivial (J : Ideal X) [Nontrivial (X ⧸ J)]
   lt_top := (IsResidueAlgebra.Ideal.neq_top_of_nontrivial_quotient _).lt_top
   maxideal_le' := h
 
-instance {R : Type*} [CommRing R] [IsLocalRing R] (n) : Nontrivial (R ⧸ maximalIdeal R ^ (n + 1)) := by
+instance {R : Type*} [CommRing R] [IsLocalRing R] (n) :
+    Nontrivial (R ⧸ maximalIdeal R ^ (n + 1)) := by
   apply Submodule.Quotient.nontrivial_of_lt_top
   apply lt_of_le_of_lt (Ideal.pow_le_self (by omega))
   apply (maximalIdeal.isMaximal _).ne_top.lt_top
@@ -147,49 +138,33 @@ abbrev quot_C (J : Ideal X) [QuotInC J] : ArtinResAlg Λ := .of Λ (X ⧸ J)
 variable (Λ) in
 /-- note: since we are in a category of local rings, `quotient_in_C Λ X n`
 is defined to be `$X ⧸ (𝔪 X) ^ (n + 1)` -/
-abbrev quotient_in_C (n : ℕ) : ArtinResAlg Λ := quot_C Λ (maximalIdeal X ^ (n + 1))
-
+abbrev quot_maxideal_C (n : ℕ) : ArtinResAlg Λ := quot_C Λ (maximalIdeal X ^ (n + 1))
 
 variable {X} in
 @[simp]
-noncomputable def transitionmap' {I J : Ideal X} (h : I ≤ J) :
+noncomputable def transitionmap {I J : Ideal X} (h : I ≤ J) :
     X ⧸ I →ₐ[X] X ⧸ J := Ideal.Quotient.factorₐ X h
-
-
-variable (Λ) {X} in
-noncomputable def transitionmap'_lambda {I J : Ideal X} (h : I ≤ J) :
-    X ⧸ I →ₐ[Λ] X ⧸ J := (transitionmap' h).restrictScalars Λ
-
-instance {I J : Ideal X} [QuotInC I] [QuotInC J] (h : I ≤ J) :
-    IsLocalHom (transitionmap'_lambda Λ h) := by
-  refine AlgHom.isLocalHom_of_isLocalHom_toRingHom (h := ?_)
-  apply IsLocalHom.of_surjective
-  apply Submodule.factor_surjective h
-
-variable (Λ) in
-@[simps!]
-noncomputable def transitionmap_in_C {n m} (hmn : m ≤ n) :
-    (quotient_in_C Λ X n) ⟶ (quotient_in_C Λ X m) :=
-  ArtinResAlg.ofHom (transitionmap'_lambda Λ (antitone_maxideal _ hmn))
 
 variable (Λ) {X} in
 @[simps!]
 noncomputable def transitionmap_C {I J : Ideal X} [QuotInC I] [QuotInC J] (h : I ≤ J) :
     (quot_C Λ I) ⟶ (quot_C Λ J) :=
-  ArtinResAlg.ofHom (transitionmap'_lambda Λ h)
+  ArtinResAlg.ofHom ((transitionmap h).restrictScalars Λ)
 
--- @[simp]
--- lemma transitionmap_C_apply {I J : Ideal X} [QuotInC I] [QuotInC J] (h : I ≤ J) (x) :
---     (transitionmap_C Λ h).hom x = Ideal.Quotient.factorₐ X h x := rfl
+variable (Λ) in
+@[simps!]
+noncomputable def transitionmap_maxideal_C {n m} (hmn : m ≤ n) :
+    (quot_maxideal_C Λ X n) ⟶ (quot_maxideal_C Λ X m) :=
+  (transitionmap_C Λ (antitone_maxideal _ hmn))
 
 @[simp]
 lemma transitionmap_C_self (X : Type u) [CommRing X] [Algebra Λ X] [IsLocalRing X]
     [IsNoetherianRing X] [IsResidueAlgebra Λ X] [IsLocalHom (algebraMap Λ X)] {I : Ideal X}
     [QuotInC I] : transitionmap_C Λ (le_refl I) = 𝟙 _ := by ext; simp
 
-lemma transitionmap_in_C_comp {n m l} (hlm : l ≤ m) (hmn : m ≤ n) :
-    transitionmap_in_C Λ X hmn ≫ transitionmap_in_C Λ X hlm =
-    transitionmap_in_C Λ X (hlm.trans hmn) := by
+lemma transitionmap_maxideal_C_comp {n m l} (hlm : l ≤ m) (hmn : m ≤ n) :
+    transitionmap_maxideal_C Λ X hmn ≫ transitionmap_maxideal_C Λ X hlm =
+    transitionmap_maxideal_C Λ X (hlm.trans hmn) := by
   ext x
   refine Submodule.Quotient.induction_on _ x fun x ↦ ?_
   rfl
@@ -217,13 +192,13 @@ variable [IsNoetherianRing Y] [IsResidueAlgebra Λ Y] [IsLocalHom (algebraMap Λ
 
 variable {X Y}
 
-def prolimit_map_in_C (f : X →ₐ[Λ] Y) [IsLocalHom f] (n) :
-    quotient_in_C Λ X n ⟶ quotient_in_C Λ Y n :=
+def quot_maxideal_C_map (f : X →ₐ[Λ] Y) [IsLocalHom f] (n) :
+    quot_maxideal_C Λ X n ⟶ quot_maxideal_C Λ Y n :=
   ArtinResAlg.ofHom (Ideal.quotientMapₐ _ f (comap_maxideal_pow_le_general f (n + 1)))
 
-lemma prolimit_map_in_C_commute (f : X →ₐ[Λ] Y) [IsLocalHom f] {n m} (hmn : m ≤ n) :
-    prolimit_map_in_C f n ≫ transitionmap_in_C _ _ hmn =
-    transitionmap_in_C _ _ hmn ≫ prolimit_map_in_C f m := by
+lemma quot_maxideal_C_map_commute (f : X →ₐ[Λ] Y) [IsLocalHom f] {n m} (hmn : m ≤ n) :
+    quot_maxideal_C_map f n ≫ transitionmap_maxideal_C _ _ hmn =
+    transitionmap_maxideal_C _ _ hmn ≫ quot_maxideal_C_map f m := by
   ext x
   induction x using Submodule.Quotient.induction_on
   simp
@@ -264,7 +239,8 @@ open RingHom
 
 variable {B : ArtinResAlg Λ}
 
-instance quotInC_ker_to_artin {C : ProArtinResAlg Λ} (q : C ⟶ inclusionFunctor.obj B) : QuotInC (ker q.hom) where
+instance quotInC_ker_to_artin {C : ProArtinResAlg Λ} (q : C ⟶ inclusionFunctor.obj B) :
+    QuotInC (ker q.hom) where
   lt_top := (ker_ne_top _).lt_top
   maxideal_le' := maxideal_pow_le_ker_of_artinian q.hom
 
@@ -276,6 +252,11 @@ omit [IsLocalRing Λ] in
 lemma proartin_quot_mk_surjective {C : ProArtinResAlg Λ} (I : Ideal C) [QuotInC I] :
     Surjective (proartin_quot_mk I).hom := Ideal.Quotient.mkₐ_surjective _ _
 
+omit [IsLocalRing Λ] in
+lemma proartin_quot_mk_transitionmap_C {C : ProArtinResAlg Λ} (I J : Ideal C) [QuotInC I]
+    [QuotInC J] (hIJ : I ≤ J) :
+    proartin_quot_mk I ≫ inclusionFunctor.map (transitionmap_C Λ hIJ) = proartin_quot_mk J := rfl
+
 def proartin_to_artin_fac {C : ProArtinResAlg Λ} (q : C ⟶ inclusionFunctor.obj B) :
     quot_C Λ (ker q.hom) ⟶ B := ArtinResAlg.ofHom <| Ideal.kerLiftAlg q.hom
 
@@ -284,3 +265,5 @@ lemma proartin_to_artin_fac_comp {C : ProArtinResAlg Λ} (q : C ⟶ inclusionFun
     proartin_quot_mk _ ≫ inclusionFunctor.map (proartin_to_artin_fac q) = q := by
   ext
   simp [proartin_quot_mk, proartin_to_artin_fac]
+
+-- #min_imports

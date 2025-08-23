@@ -1,18 +1,18 @@
 import Schlessinger.Categories.ArtinResAlg
 
-set_option linter.style.header false
--- set_option profiler true
 
 universe u v w
 
 open CategoryTheory IsLocalRing Deformation Function Limits
 
-variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ]
+variable {Λ : Type u} [CommRing Λ]
 
 open RingHom Submodule Module
 
 variable {A B : ArtinResAlg Λ} (p : B ⟶ A) (h : Surjective p.hom)
 
+/-- A *small extension* is a (surjective) morphism `p : B ⟶ A` in `ArtinResAlg Λ` such that
+its kernel `I` is a principal non-zero ideal with `maximalIdeal B * I = 0` -/
 class IsSmallExtension : Prop where
   principal : IsPrincipal <| ker p.hom
   nonZero : ker p.hom ≠ ⊥
@@ -92,7 +92,7 @@ lemma isSmallExtension_iff_length [IsLocalRing Λ] (h : Surjective p.hom) :
 /-- If a property is true for isomorphisms and stable by composing on the (categorical) left
 by small extensions, then it is true for any surjective morphism. -/
 @[elab_as_elim]
-theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂) → Prop}
+theorem hom_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ}, (A₁ ⟶ A₂) → Prop}
     (p : B ⟶ A) (h : Surjective p.hom)
     (h0 : ∀ {A₁ A₂ : ArtinResAlg Λ} (q : A₁ ⟶ A₂), IsIso q → C q)
     (ih : ∀ {A₁ A₂ A₃ : ArtinResAlg Λ} (q₁ : A₁ ⟶ A₂) (q₂ : A₂ ⟶ A₃),
@@ -115,9 +115,6 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
         apply Ideal.Quotient.nontrivial
         apply ne_top_of_le_ne_top _ eq
         exact ker_ne_top p.hom
-      -- have : IsLocalHom (Ideal.Quotient.mkₐ Λ N).toRingHom := by
-      --   change IsLocalHom (algebraMap B (B ⧸ N))
-      --   infer_instance
       have surj_mk := Ideal.Quotient.mkₐ_surjective Λ N
       set q₁ : B ⟶ ArtinResAlg.of Λ (B ⧸ N) := (ArtinResAlg.ofHom (Ideal.Quotient.mkₐ Λ N))
       have hq₁ : IsSmallExtension (Λ:=Λ) (A:=.of Λ (B ⧸ N)) q₁ := by
@@ -128,14 +125,10 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
         by_contra hc
         exact min b ⟨le_trans hb.le eq, hc⟩ hb
       have lift_cond : ∀ a ∈ N, p.hom a = 0 := (fun _ ha ↦ eq ha)
-      -- have : IsLocalHom (Ideal.Quotient.liftₐ N p.hom lift_cond).toRingHom := by
-      --   rw [Ideal.Quotient.liftₐ]
-      --   infer_instance
       set q₂ : ArtinResAlg.of Λ (B ⧸ N) ⟶ A :=
         (ArtinResAlg.ofHom (Ideal.Quotient.liftₐ N p.hom lift_cond))
       have surj_lift := Ideal.Quotient.lift_surjective_of_surjective N lift_cond h
-      change C (q₁ ≫ q₂)
-      apply ih _ _ surj_mk hq₁ surj_lift
+      apply ih q₁ q₂ surj_mk hq₁ surj_lift
       apply ihn _ surj_lift ‹_› ‹_›
       rw [(isSmallExtension_iff_length q₁ surj_mk).mp hq₁] at hn
       exact ENat.add_left_injective_of_ne_top ENat.one_ne_top hn
@@ -145,7 +138,7 @@ theorem smallext_induction [IsLocalRing Λ] {C : ∀ {A₁ A₂ : ArtinResAlg Λ
     -- one could ask for `[Field X] → C X` instead of hk and hiso
 /-- induction principle on objects using small extension  -/
 @[elab_as_elim]
-lemma induction [IsLocalRing Λ] {C : ArtinResAlg Λ → Prop} (X : ArtinResAlg Λ)
+lemma obj_induction [IsLocalRing Λ] {C : ArtinResAlg Λ → Prop} (X : ArtinResAlg Λ)
     (hk : C ArtinResAlg.residueField)
     (hiso : ∀ {A B : ArtinResAlg Λ} (_ : A ≅ B), C B → C A)
     (ih : ∀ {A B : ArtinResAlg Λ} (p : A ⟶ B) (_ : IsSmallExtension p), C B → C A) : C X := by
@@ -183,7 +176,7 @@ lemma induction [IsLocalRing Λ] {C : ArtinResAlg Λ → Prop} (X : ArtinResAlg 
   · exfalso
     exact Module.length_ne_top hn
 
-variable [IsSmallExtension p] -- [IsLocalRing Λ]
+variable [IsSmallExtension p]
 
 lemma istorsion : Module.IsTorsionBySet B (ker p.hom) (maximalIdeal B) := by
   rintro ⟨x, hx⟩ ⟨r, hr⟩

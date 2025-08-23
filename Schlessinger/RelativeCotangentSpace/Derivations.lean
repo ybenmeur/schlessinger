@@ -1,6 +1,6 @@
-import Schlessinger.RelativeCotangentSpace.Defs
+import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Schlessinger.RelativeCotangentSpace.Defs
 
 open IsLocalRing Function Deformation Module
 
@@ -117,7 +117,7 @@ lemma deriv_map_zero (f : Derivation Λ X (ResidueField X)) (x : Ideal.map (alge
   simp
   refine Submodule.smul_induction_on hx ?_ ?_
   · rintro r hr x -
-    erw [map_smul f.toLinearMap]
+    erw [map_smul f.toLinearMap] -- TODO: define a `MulActionHomClass` on `Derivation`
     rw [Algebra.smul_def, IsScalarTower.algebraMap_eq _ (ResidueField Λ)] -- here we use localhom...
     simp_all [(residue_eq_zero_iff _).mpr]
   · aesop
@@ -190,3 +190,5 @@ noncomputable def dual_relcotan_equiv_deriv :
           simpa using this
         rw [← Submodule.Quotient.eq]
         rw [← Submodule.Quotient.mk''_eq_mk, Quotient.out_eq']
+
+-- #min_imports

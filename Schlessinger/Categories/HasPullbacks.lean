@@ -27,6 +27,7 @@ def pullbackSubalgebra : Subalgebra Λ (Prod X Y) where
 @[simp]
 lemma mem_pullbackSubalgebra (x : Prod X Y) : x ∈ pullbackSubalgebra f g ↔ f x.1 = g x.2 := by rfl
 
+variable {f g} in
 lemma pullbackprop (x : pullbackSubalgebra f g) : f x.val.1 = g x.val.2 := x.2
 
 /-! The first projection from the pullback as an `AlgHom`. -/
@@ -45,7 +46,7 @@ def pullbackSubalgebra_snd :
 variable [IsLocalHom f] [IsLocalHom g]
 
 lemma isunit_iff_pullback (x : pullbackSubalgebra f g) : IsUnit x.1.1 ↔ IsUnit x.1.2 := by
-  have prop : _ = _ := x.2
+  have prop := pullbackprop x
   apply_fun IsUnit at prop
   simp_all only [isUnit_map_iff]
 
@@ -55,28 +56,25 @@ lemma isunit_iff_fst_pullback (x : pullbackSubalgebra f g) :
   · rw [@isUnit_iff_exists_inv] at h ⊢
     obtain ⟨b, hb⟩ := h
     use b.1.1
-    change (x * b).1.1 = (1 : pullbackSubalgebra f g).1.1
-    rw [hb]
+    exact congr(Prod.fst (Subtype.val $hb))
   · have h' := (isunit_iff_pullback _ _ _).mp h
     rw [@isUnit_iff_exists_inv] at h h' ⊢
     obtain ⟨b1, hb1⟩ := h
     obtain ⟨b2, hb2⟩ := h'
     use ⟨(b1, b2), ?_⟩
     · ext <;> simp_all
-    · change _ = _
-      have prop : _ = _ := x.2
+    · have prop := pullbackprop x
       apply_fun g at hb2
       apply_fun (f · * g b2) at hb1
       simp_all only [map_mul, map_one, one_mul]
       rw [mul_comm _ (f _), mul_assoc] at hb1
-      simp_all only [mul_one]
+      simp_all only [mul_one, mem_pullbackSubalgebra]
 
 variable [IsLocalRing X] [IsLocalHom (algebraMap Λ X)]
   [IsLocalRing Y] [IsLocalHom (algebraMap Λ Y)]
   [IsLocalRing Z] [IsLocalHom (algebraMap Λ Z)]
 
 instance : IsLocalRing (pullbackSubalgebra f g) where
-  exists_pair_ne := exists_pair_ne ↥(pullbackSubalgebra f g)
   isUnit_or_isUnit_of_add_one := by
     rintro ⟨⟨x1, y1⟩, ha⟩ ⟨⟨x2, y2⟩, hb⟩ h
     apply_fun (fun z ↦ f z.1.1) at h
@@ -99,7 +97,7 @@ variable [IsLocalRing Y] [IsArtinianRing Y] [IsResidueAlgebra Λ Y] [IsLocalHom 
 variable [IsLocalRing Z] [IsArtinianRing Z] [IsResidueAlgebra Λ Z] [IsLocalHom (algebraMap Λ Z)]
 
 instance : IsResidueAlgebra Λ (pullbackSubalgebra f g) :=
-  IsResidueAlgebra.isResidueAlg_of_localHom (pullbackSubalgebra_fst f g)
+  .of_localHom (pullbackSubalgebra_fst f g)
 
 variable [IsLocalRing Λ]
 
@@ -245,3 +243,5 @@ lemma pullbackiso_inv_snd {X Y Z : ArtinResAlg Λ} (f : X ⟶ Z) (g : Y ⟶ Z) :
     (pullbackiso f g).inv ≫ pullback.snd _ _ = sndinC _ _ := by
   rw [Iso.inv_comp_eq]
   apply pullbackiso_hom_snd
+
+-- #min_imports

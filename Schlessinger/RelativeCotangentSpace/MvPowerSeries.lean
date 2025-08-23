@@ -1,16 +1,14 @@
-import Schlessinger.RelativeCotangentSpace.Defs
-import Schlessinger.TrivSqZeroExt
-import Schlessinger.Theorem.Lemmas
-import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.Algebra.TrivSqZeroExt
 import Schlessinger.Mathlib.Algebra.Module.Commutative
+import Schlessinger.RelativeCotangentSpace.Defs
+import Schlessinger.Theorem.Lemmas
 
 -- set_option profiler true
 
 open IsLocalRing TrivSqZeroExt MvPowerSeries Finsupp
 
 variable {Λ : Type*} [CommRing Λ] [IsLocalRing Λ]
-variable {r : ℕ} -- this should works for σ instead of Fin r but it needs slight adjustment
-section test
+variable {r : ℕ}
 
 local notation "MPS" => MvPowerSeries (Fin r) Λ
 local notation "𝓴" => ResidueField Λ
@@ -21,10 +19,6 @@ local notation "t" => denom_ideal Λ MPS
 attribute [-instance] Semiring.toOppositeModule
 attribute [instance] Commutative.RightModule.instIsCentralScalar_schlessinger
   Commutative.RightModule.instModuleMulOpposite_schlessinger
--- open Commutative.RightModule in
--- noncomputable instance : Module 𝓴ᵐᵒᵖ 𝓴 := inferInstance
--- open Commutative.RightModule in
--- instance : IsCentralScalar 𝓴 𝓴 := Commutative.RightModule.instIsCentralScalar_schlessinger _ _
 
 lemma mem_maxideal_sq1 (x : MPS) : x ∈ maximalIdeal MPS ^ 2 →
     constantCoeff _ _ x ∈ maximalIdeal Λ ^ 2 ∧ ∀ i, coeff _ (single i 1) x ∈ maximalIdeal Λ := by
@@ -36,26 +30,6 @@ lemma mem_maxideal_sq1 (x : MPS) : x ∈ maximalIdeal MPS ^ 2 →
   · intro i
     have := h (single i 1)
     simp_all
-  -- intro hx
-  -- rw [sq, ← smul_eq_mul] at hx
-  -- refine Submodule.smul_induction_on hx ?_ ?_
-  -- · intro a ha b hb
-  --   simp only [smul_eq_mul, map_mul]
-  --   constructor
-  --   · rw [sq]
-  --     apply Ideal.mul_mem_mul <;> simp_all [isUnit_iff_constantCoeff]
-  --   · simp [coeff_mul, - mem_maximalIdeal]
-  --     intro i
-  --     apply sum_mem
-  --     intro
-  --     | (0, 1), hc => simp_all [isUnit_iff_constantCoeff]
-  --     | (1, 0), hc => simp_all [isUnit_iff_constantCoeff]
-  -- · intro x y hx hy
-  --   simp only [map_add]
-  --   constructor
-  --   · apply add_mem <;> simp_all
-  --   · intro i
-  --     apply add_mem <;> simp_all
 
 lemma mem_maxideal_sq2 (x : MPS) :
     (constantCoeff _ _ x = 0 ∧ ∀ i, coeff _ (single i 1) x = 0)
@@ -160,7 +134,8 @@ lemma coeff_single_out (x y : MPS) (i : Fin r) (h : Ideal.Quotient.mk t x = Idea
 
 @[simps]
 noncomputable def R2_algEquiv_fwd : (MPS ⧸ denom_ideal Λ MPS) →ₐ[Λ] tsze where
-  toFun x := inl (residue _ (constantCoeff _ _ x.out)) + inr (fun i ↦ (residue _ (coeff _ (single i 1) x.out)))
+  toFun x := inl (residue _ (constantCoeff _ _ x.out)) +
+    inr (fun i ↦ (residue _ (coeff _ (single i 1) x.out)))
   map_one' := by
     ext
     · rw [coeff_0_out _ 1]
@@ -296,6 +271,4 @@ noncomputable def R2_algEquiv : (MPS ⧸ denom_ideal Λ MPS) ≃ₐ[Λ] tsze whe
         · simp
       · simp
 
-end test
-
--- #check R2_algEquiv
+-- #min_imports

@@ -1,6 +1,5 @@
 import Schlessinger.Categories.ProArtinResAlg
 import Schlessinger.Categories.HasPullbacks
-import Schlessinger.Mathlib.Algebra.Algebra.Hom
 import Mathlib.CategoryTheory.Limits.Constructions.BinaryProducts
 
 /-! The residue field of `Λ` is a terminal object of the category of local `Λ`-residuealgebras.
@@ -15,7 +14,7 @@ variable (Λ Y : Type u) [CommRing Λ] [IsLocalRing Λ]
 
 instance : IsLocalHom ((AlgHom.restrictScalars Λ (Algebra.ofId Y (ResidueField Y)))) := by
   apply AlgHom.isLocalHom_of_isLocalHom_toRingHom (h:=?_)
-  simp
+  simp [Algebra.ofId]
   infer_instance
 
 instance : IsLocalHom (algebraMap Λ (ResidueField Y)) := by
@@ -59,3 +58,5 @@ instance : HasTerminal (ProArtinResAlg Λ) := isTerminal_residueField_proartin.h
 
 instance : HasBinaryProducts (ArtinResAlg Λ) :=
   hasBinaryProducts_of_hasTerminal_and_pullbacks (ArtinResAlg Λ)
+
+-- #min_imports

@@ -1,9 +1,6 @@
--- import Schlessinger.Categories.ProArtinResAlg
--- import Mathlib.Algebra.Category.ModuleCat.Abelian
--- import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
--- import Schlessinger.Nakayama
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Schlessinger.Categories.Prolimit
 import Schlessinger.RelativeCotangentSpace.Defs
 
@@ -28,10 +25,10 @@ variable {X Y} (f : X →ₐ[Λ] Y) [IsLocalHom f]
 
 theorem surj_tfae_2 : Surjective f → Surjective (map_relCotan f) := by
   intro h
-  change Surjective (relativeCotangentSpace.map_aux' f)
+  dsimp only [map_relCotan, LinearMap.coe_mk, AddHom.coe_mk]
   rw [relativeCotangentSpace.map_aux']
   rw [← LinearMap.range_eq_top]
-  simp only [Submodule.mapQ, maximalIdeal_map, id_eq, Submodule.range_liftQ, LinearMap.range_comp,
+  simp only [Submodule.mapQ, maximalIdeal_map, Submodule.range_liftQ, LinearMap.range_comp,
     Submodule.map_mkQ_eq_top]
   rw [← top_le_iff]
   apply le_trans _ le_sup_right
@@ -40,8 +37,8 @@ theorem surj_tfae_2 : Surjective f → Surjective (map_relCotan f) := by
   obtain ⟨x, hx⟩ := h y
   have : x ∈ (maximalIdeal X) := by aesop
   use ⟨x, this⟩
-  aesop
-
+  subst hx
+  rfl
 
 section lem3
 
@@ -161,7 +158,7 @@ theorem surj_tfae_3 :
     · rw [ShortComplex.moduleCat_exact_iff_range_eq_ker]
       exact exact
     · ext x
-      change (f₂ Λ Y) (f₁ Λ Y x) = 0
+      simp [ComposableArrows.Precomp.map]
       rw [← LinearMap.mem_ker, ← exact]
       exact LinearMap.mem_range_self _ _
   · rw [ModuleCat.epi_iff_surjective]

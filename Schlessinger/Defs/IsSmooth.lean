@@ -1,16 +1,15 @@
 import Mathlib.CategoryTheory.Limits.Types.Shapes
 import Schlessinger.Categories.Terminal
-import Schlessinger.Defs.Completion
 import Schlessinger.Lemmas.SmallExtensions
 
-set_option linter.style.header false
+-- set_option linter.style.header false
 -- set_option profiler true
 
 universe u v w
 
 open CategoryTheory IsLocalRing Deformation Function Limits
 
-variable {Λ : Type u} [CommRing Λ] -- [IsNoetherianRing Λ]
+variable {Λ : Type u} [CommRing Λ]
 variable (F G : ArtinResAlg Λ ⥤ Type u) (η : F ⟶ G)
 
 variable {F G} in
@@ -40,26 +39,20 @@ def pullbackObj_lift {X Y Z : Type w} {f : X ⟶ Z}
     (k : W ⟶ Y) (w : h ≫ f = k ≫ g) : W ⟶ Types.PullbackObj f g :=
   PullbackCone.IsLimit.lift (Types.pullbackLimitCone _ _).isLimit h k w
 
-lemma eq_lift_pullbackObj' {A B : ArtinResAlg Λ} (f : B ⟶ A) :
-    (smooth_def_maps η f) =
-    pullbackObj_lift (F.map f) (η.app B) (η.naturality f) ≫ (Types.pullbackIsoPullback _ _).inv := by
+lemma eq_lift_pullbackObj {A B : ArtinResAlg Λ} (f : B ⟶ A) :
+    (smooth_def_maps η f) = pullbackObj_lift _ _ (η.naturality f) ≫
+      (Types.pullbackIsoPullback _ _).inv := by
   apply pullback.hom_ext
   · simp
     rfl
   · simp
     rfl
 
-lemma eq_lift_pullbackObj {A B : ArtinResAlg Λ} (f : B ⟶ A) :
-    (smooth_def_maps η f) ≫ (Types.pullbackIsoPullback _ _).hom =
-    pullbackObj_lift (F.map f) (η.app B) (η.naturality f) := by
-  rw [eq_lift_pullbackObj']
-  simp
-
 lemma smooth_def_map_surj_iff_aux {A B : ArtinResAlg Λ} (f : B ⟶ A) :
     Surjective (smooth_def_maps η f) ↔
     Surjective (pullbackObj_lift (F.map f) (η.app B) (η.naturality f)) := by
-  rw [eq_lift_pullbackObj']
-  convert Function.Surjective.of_comp_iff' ?_ _
+  rw [eq_lift_pullbackObj]
+  apply Function.Surjective.of_comp_iff'
   constructor
   · apply injective_of_mono
   · apply surjective_of_epi
@@ -95,7 +88,7 @@ lemma isSmooth_iff : IsSmooth η ↔ ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
   · tauto
   · intro h B A f surj
     rw [smooth_def_map_surj_iff]
-    refine IsSmallExtension.smallext_induction f surj ?_ ?_
+    refine IsSmallExtension.hom_induction f surj ?_ ?_
     · intro A₁ A₂ q a x y hxy
       use (asIso (F.map q)).inv x
       constructor
@@ -118,20 +111,20 @@ lemma isSmooth_iff : IsSmooth η ↔ ∀ {B A : ArtinResAlg Λ} (f : B ⟶ A),
       simp_all
 
 lemma terminal_from_eq_residue {A : ArtinResAlg Λ} :
-    (terminal.from A) =
-    (residuehom_artin Λ A) ≫ (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).inv :=
+    (terminal.from A) = (residuehom_artin Λ A) ≫
+      (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).inv :=
   terminal.hom_ext _ _
 
--- quite bad
 lemma surjective_terminal_from {A : ArtinResAlg Λ} : Surjective (terminal.from A).hom := by
   rw [terminal_from_eq_residue]
   apply Surjective.comp _ IsLocalRing.residue_surjective
   let e' := (terminalIsoIsTerminal (isTerminal_residueField_artin' Λ A)).ArtintoAlgEquiv
   exact (e'.symm.surjective)
 
+variable {F G η} in
 lemma surj_of_smooth [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
     [PreservesLimit (Functor.empty.{0} _) G] (h : IsSmooth η)
-    {A : ArtinResAlg Λ} : Surjective (η.app A) := by
+    (A : ArtinResAlg Λ) : Surjective (η.app A) := by
   rw [IsSmooth] at h
   specialize h (terminal.from A) surjective_terminal_from
   rw [smooth_def_map_surj_iff] at h
@@ -144,9 +137,4 @@ lemma surj_of_smooth [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
   obtain ⟨z, _, hz⟩ := h
   exact ⟨z, hz⟩
 
--- TODO: show surjective for the extension (unneeded for now at least)
--- no easy i think
--- lemma surj_of_smooth_completion [PreservesLimit (Functor.empty.{0} (ArtinResAlg Λ)) F]
---     [PreservesLimit (Functor.empty.{0} _) G] (h : IsSmooth η)
---     {A : ProArtinResAlg Λ} : Surjective (η.completion.app A) := by
---   sorry
+-- #min_imports

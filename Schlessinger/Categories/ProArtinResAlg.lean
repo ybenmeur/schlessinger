@@ -1,7 +1,6 @@
 import Schlessinger.Categories.ArtinResAlg
 import Schlessinger.Categories.Prolimit
-import Schlessinger.Mathlib.RingTheory.Ideal.Quotient.Operations
-import Schlessinger.Mathlib.RingTheory.LocalRing.AlgHom.Basic
+
 
 universe u
 
@@ -197,8 +196,7 @@ lemma to_residueField_apply {R : 𝓒^ Λ} (f : R ⟶ residueField) (r : R.carri
   trans f.hom (algebraMap _ _ (IsResidueAlgebra.preimage Λ r))
   · rw [← sub_eq_zero, ← map_sub, ← not_ne_iff,
       ← @isUnit_iff_ne_zero _ (inferInstanceAs (GroupWithZero (ResidueField Λ)))]
-    change ¬IsUnit (f.hom.toRingHom _)
-    rw [isUnit_map_iff f.hom.toRingHom, ← mem_nonunits_iff, ← mem_maximalIdeal]
+    rw [isUnit_map_iff f.hom, ← mem_nonunits_iff, ← mem_maximalIdeal]
     exact IsResidueAlgebra.preimage_spec _ _
   · rw [AlgHom.commutes]; rfl
 
@@ -252,3 +250,5 @@ lemma inclusion_residueField [IsLocalRing Λ] :
   inclusionFunctor.obj ArtinResAlg.residueField = ProArtinResAlg.residueField (Λ:=Λ) := rfl
 
 end Deformation
+
+-- #min_imports
